@@ -279,4 +279,6 @@ class Component extends DCLogic {
       isPick:i===s.pick,pickCls:i===s.pick?'on':'',pickText:i===s.pick?u.picked:u.pick,pick:()=>this.put({pick:i===s.pick?-1:i}),why:s.why,setWhy:e=>this.put({why:e.target.value})}}
 }
 DC.mount(Component,document.getElementById("tpl"),document.getElementById("root"));
+// Inside a Canvas page, ask Canvas to fit the frame to the content (lti.frameResize).
+if(parent!==window){let was=0;const root=document.getElementById("root"),fit=()=>{const h=Math.ceil(root.getBoundingClientRect().height)+8;if(h!==was&&h>50){was=h;parent.postMessage({subject:"lti.frameResize",height:h},"*")}};new ResizeObserver(fit).observe(root);addEventListener("load",()=>{was=0;fit()})}
 </script></body></html>
