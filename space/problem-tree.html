@@ -79,6 +79,9 @@ a{color:#00662F}a:hover{color:#003612}
 <div class="dark"><p class="big" data-fx="{{ qFx }}">{{ my.question }}</p></div>
 <div class="box col" style="gap: 8px;"><label for="self" style="display: flex; gap: 12px; align-items: flex-start; min-height: 44px; padding-top: 8px;"><input id="self" type="checkbox" checked="{{ self }}" onChange="{{ setSelf }}" style="flex: 0 0 24px; width: 24px; height: 24px; margin: 0; accent-color: #00662F;"><span>{{ check0 }} <strong>{{ ui.selfCheck }}</strong></span></label>
 <sc-for list="{{ checks }}" as="c" hint-placeholder-count="4"><p style="display: flex; gap: 12px;"><strong style="{{ c.style }}">{{ c.state }}</strong><span>{{ c.text }}</span></p></sc-for></div>
+<sc-if value="{{ quality }}" hint-placeholder-val="{{ true }}"><div class="col" style="gap: 12px;"><h3>{{ quality.title }}</h3><p>{{ quality.note }}</p>
+<div class="box col" style="gap: 4px;"><sc-for list="{{ quality.items }}" as="q" hint-placeholder-count="2"><label for="{{ q.id }}" style="display: flex; gap: 12px; align-items: flex-start; min-height: 44px; padding-top: 8px;"><input id="{{ q.id }}" type="checkbox" checked="{{ q.on }}" onChange="{{ q.set }}" style="flex: 0 0 24px; width: 24px; height: 24px; margin: 0; accent-color: #00662F;"><span>{{ q.text }}</span></label></sc-for></div>
+<div class="two" style="align-items: stretch;"><div class="box"><p class="lab">{{ quality.weakLabel }}</p><p>{{ quality.weak }}</p></div><div class="box" style="border-left: 6px solid #00662F;"><p class="lab" style="color: #00662F;">{{ quality.betterLabel }}</p><p>{{ quality.better }}</p></div></div><p><strong>{{ quality.whyLabel }}</strong> {{ quality.why }}</p></div></sc-if>
 </div></sc-if>
 <div class="col" style="margin-top: 28px;">
 <div class="row"><button type="button" class="main" onClick="{{ copy }}">{{ ui.copy }}</button><button type="button" onClick="{{ print }}">{{ ui.print }}</button><button type="button" onClick="{{ clear }}">{{ clearText }}</button></div>
@@ -174,7 +177,7 @@ const CONFIG = {
   "At least two effects are written down",
   "At least two causes have a deeper “why”",
   "One root is chosen",
-  "The question is complete"
+  "Every part of the question is filled in"
  ],
  "warnings": {
   "field": "problem",
@@ -215,6 +218,28 @@ const CONFIG = {
     "message": "You have added a reason. Move it to the roots."
    },
    {
+    "type": "plan",
+    "triggers": [
+     "should",
+     "will",
+     "my startup",
+     "our startup",
+     "i want to",
+     "we want to"
+    ],
+    "message": "This may be a plan or advice. What goes wrong today, and for whom?"
+   },
+   {
+    "type": "tooBroad",
+    "triggers": [
+     "in the world",
+     "around the world",
+     "worldwide",
+     "globally"
+    ],
+    "message": "This is too broad to check. Name one group of people and one place."
+   },
+   {
     "type": "tooShort",
     "minWords": 6,
     "message": "Add who is affected and where it happens."
@@ -250,11 +275,11 @@ const CONFIG = {
    "result": "so that … (what gets better)?"
   },
   "noCauses": "Your tree has no causes yet. Go back to step 2 and write at least one.",
-  "done": "Done",
+  "done": "Filled in",
   "todo": "To do",
   "selfCheck": "Check this one yourself",
   "copy": "Copy my answers",
-  "copied": "Copied. Paste it into your workbook under the heading of this part. You can then leave the tables there empty.",
+  "copied": "Copied. Paste it into your workbook under the heading of this part. Then fill in only what the copied text does not cover.",
   "copyFallback": "Select the text below and copy it.",
   "print": "Print or save as PDF",
   "clear": "Clear my answers",
@@ -284,6 +309,20 @@ const CONFIG = {
   "because": "because",
   "test": "Does the sentence hold? If it only works the other way round, one part is in the wrong place.",
   "next": "Read another link"
+ },
+ "quality": {
+  "title": "Now judge the quality",
+  "note": "The list above shows what is filled in. It cannot tell you whether an answer is good. Tick a question when your answer is yes.",
+  "weakLabel": "Weak answer",
+  "betterLabel": "Better answer",
+  "whyLabel": "Why it is better:",
+  "questions": [
+   "Could someone outside my team read the trunk and say what goes wrong, for whom and where?",
+   "If the root I chose disappeared, would the problem become smaller?"
+  ],
+  "weak": "Astronauts need better food.",
+  "better": "After three months on a station, crew members leave part of their dinner uneaten.",
+  "why": "It says what goes wrong, for whom and when. It names no product."
  }
 };
 // Minimal renderer for the Claude Design template syntax used by the three tools: {{path}}, sc-for, sc-if, on* handlers.
@@ -362,6 +401,8 @@ class Component extends DCLogic {
       if(!Object.keys(o).length)return null;if(o[CONFIG.storageKey]){const old=this.state;try{this.state={...old,...this.own(o)};this.renderVals()}finally{this.state=old}}return o}catch(e){return null}}
   own(a){const b=this.blank();if(!a[CONFIG.storageKey])return{};const v=JSON.parse(a[CONFIG.storageKey]);for(const k in b)if(k in v)b[k]=v[k];return b}
   put(o){const a=document.activeElement;this.held=!!a&&a!==document.body;this.setState({copied:false,fallback:false,armed:false,sure:false,pending:null,fileMsg:'',...o})}
+  // Two quality questions under the checklist; the learner answers them alone.
+  quality(){const q=CONFIG.quality,a=this.state.qa||[];return q?{...q,items:q.questions.map((text,i)=>({text,id:'qa'+i,on:a.includes(i),set:e=>this.put({qa:e.target.checked?[...a.filter(x=>x!==i),i]:a.filter(x=>x!==i)})}))}:null}
   common(){const u=CONFIG.ui,s=this.state;return{t:CONFIG,ui:u,answers:this.text(),copied:s.copied?u.copied:'',fallback:!!s.fallback,clearText:s.armed?u.clearConfirm:u.clear,
     copy:()=>{const no=()=>{this.setState({fallback:true,copied:false});setTimeout(()=>{const x=document.getElementById('answers');if(x){x.focus();x.select()}},50)};
       try{navigator.clipboard.writeText(this.text()).then(()=>this.setState({copied:true,fallback:false,armed:false}),no)}catch(e){no()}},
@@ -371,15 +412,15 @@ class Component extends DCLogic {
       const was={};try{for(const k in a){was[k]=localStorage.getItem(k);localStorage.setItem(k,a[k])}}catch(e){for(const k in was)try{was[k]===null?localStorage.removeItem(k):localStorage.setItem(k,was[k])}catch(e){}return this.put({fileMsg:u.loadFail})}
       this.put({...this.own(a),warn:'',fileMsg:a[CONFIG.storageKey]?u.loaded:u.loadOther})},
     picked:e=>{const x=e.target,f=x.files&&x.files[0];if(!f)return;f.text().catch(()=>'').then(t=>{x.value='';const a=this.readFile(t);this.put({pending:a,fileMsg:a?'':u.loadBad})})},
-    print:()=>window.print(),noop:()=>{},
+    print:()=>window.print(),noop:()=>{},quality:this.quality(),
     clear:()=>{if(!s.armed)return this.put({armed:true});this.setState({...this.blank(),armed:false,copied:false,fallback:false,pending:null,fileMsg:'',warn:''})}}}
-  blank(){return{step:0,sort:CONFIG.sort.cards.map(()=>''),problem:'',effects:['','','',''],causes:[0,1,2].map(()=>({cause:'',why:''})),root:-1,change:'',who:'',result:'',self:false}}
+  blank(){return{qa:[],step:0,sort:CONFIG.sort.cards.map(()=>''),problem:'',effects:['','','',''],causes:[0,1,2].map(()=>({cause:'',why:''})),root:-1,change:'',who:'',result:'',self:false}}
   state=this.load(this.blank());
   question(d){const v=x=>(x||'').trim().replace(/[.?]+$/,'')||'…';return `How might we ${v(d.change)} for ${v(d.who)} so that ${v(d.result)}?`}
   warning(x){const w=x.toLowerCase().replace(/[^\p{L}\p{N}’'-]+/gu,' ').trim();if(!w)return'';const W=w.split(' ');
     for(const r of CONFIG.warnings.rules){
       if(r.type==='missingSolution'){for(let i=0;i<W.length;i++)for(const t of r.triggers){const T=t.split(' ');if(T.every((k,j)=>W[i+j]===k))for(let g=0;g<=r.maxWordsBetween;g++)if(r.solutionWords.includes(W[i+T.length+g]))return r.message}}
-      if(r.type==='reason'&&r.triggers.some(t=>(' '+w+' ').includes(' '+t+' ')))return r.message;
+      if(r.type!=='missingSolution'&&r.triggers&&r.triggers.some(t=>(' '+w+' ').includes(' '+t+' ')))return r.message;
       if(r.type==='tooShort'&&W.length<r.minWords)return r.message;
       if(r.type==='tooLong'&&W.length>r.maxWords)return r.message}
     return''}
@@ -412,7 +453,7 @@ class Component extends DCLogic {
       rootHint:full.length?CONFIG.hints.root:u.noCauses,roots:full.map(c=>({text:c.cause,on:c.i===s.root,cls:c.i===s.root?'on':'',pick:()=>this.put({root:c.i})})),
       qfields:['change','who','result'].map(k=>({id:'q-'+k,label:L[k],hint:CONFIG.hints[k],v:s[k],set:e=>this.put({[k]:e.target.value})})),
       self:s.self,setSelf:e=>this.put({self:e.target.checked}),check0:CONFIG.checks[0]+'.',
-      checks:ck.map((x,i)=>({text:CONFIG.checks[i+1],state:x?u.done:u.todo,style:`flex:0 0 52px;color:${x?'#00662F':'#031241'}`}))}}
+      checks:ck.map((x,i)=>({text:CONFIG.checks[i+1],state:x?u.done:u.todo,style:`flex:0 0 72px;color:${x?'#00662F':'#031241'}`}))}}
 }
 DC.mount(Component,document.getElementById("tpl"),document.getElementById("root"));
 // Inside a Canvas page, ask Canvas to fit the frame to the content (lti.frameResize).

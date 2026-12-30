@@ -143,7 +143,7 @@ const CONFIG = {
   "exampleTab": "Example",
   "ownTab": "My solution",
   "copy": "Copy my answers",
-  "copied": "Copied. Paste it into your workbook under the heading of this part. You can then leave the tables there empty.",
+  "copied": "Copied. Paste it into your workbook under the heading of this part. Then fill in only what the copied text does not cover.",
   "copyFallback": "Select the text below and copy it.",
   "print": "Print or save as PDF",
   "clear": "Clear my answers",
@@ -302,6 +302,8 @@ class Component extends DCLogic {
       if(!Object.keys(o).length)return null;if(o[CONFIG.storageKey]){const old=this.state;try{this.state={...old,...this.own(o)};this.renderVals()}finally{this.state=old}}return o}catch(e){return null}}
   own(a){const b=this.blank();if(!a[CONFIG.storageKey])return{};const v=JSON.parse(a[CONFIG.storageKey]);for(const k in b)if(k in v)b[k]=v[k];return b}
   put(o){const a=document.activeElement;this.held=!!a&&a!==document.body;this.setState({copied:false,fallback:false,armed:false,sure:false,pending:null,fileMsg:'',...o})}
+  // Two quality questions under the checklist; the learner answers them alone.
+  quality(){const q=CONFIG.quality,a=this.state.qa||[];return q?{...q,items:q.questions.map((text,i)=>({text,id:'qa'+i,on:a.includes(i),set:e=>this.put({qa:e.target.checked?[...a.filter(x=>x!==i),i]:a.filter(x=>x!==i)})}))}:null}
   common(){const u=CONFIG.ui,s=this.state;return{t:CONFIG,ui:u,answers:this.text(),copied:s.copied?u.copied:'',fallback:!!s.fallback,clearText:s.armed?u.clearConfirm:u.clear,
     copy:()=>{const no=()=>{this.setState({fallback:true,copied:false});setTimeout(()=>{const x=document.getElementById('answers');if(x){x.focus();x.select()}},50)};
       try{navigator.clipboard.writeText(this.text()).then(()=>this.setState({copied:true,fallback:false,armed:false}),no)}catch(e){no()}},
@@ -311,7 +313,7 @@ class Component extends DCLogic {
       const was={};try{for(const k in a){was[k]=localStorage.getItem(k);localStorage.setItem(k,a[k])}}catch(e){for(const k in was)try{was[k]===null?localStorage.removeItem(k):localStorage.setItem(k,was[k])}catch(e){}return this.put({fileMsg:u.loadFail})}
       this.put({...this.own(a),warn:'',fileMsg:a[CONFIG.storageKey]?u.loaded:u.loadOther})},
     picked:e=>{const x=e.target,f=x.files&&x.files[0];if(!f)return;f.text().catch(()=>'').then(t=>{x.value='';const a=this.readFile(t);this.put({pending:a,fileMsg:a?'':u.loadBad})})},
-    print:()=>window.print(),noop:()=>{},
+    print:()=>window.print(),noop:()=>{},quality:this.quality(),
     clear:()=>{if(!s.armed)return this.put({armed:true});this.setState({...this.blank(),armed:false,copied:false,fallback:false,pending:null,fileMsg:'',warn:''})}}}
   blank(){const f=()=>Object.fromEntries(CONFIG.fields.map(x=>[x.id,'']));return{tab:'ex',solution:'',space:f(),earth:f(),shared:'',statement:''}}
   state=this.load(this.blank());

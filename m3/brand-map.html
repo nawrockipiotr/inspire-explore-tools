@@ -79,6 +79,9 @@ a{color:#00662F}a:hover{color:#003612}
 <div class="two"><sc-for list="{{ fSen }}" as="f" hint-placeholder-count="3"><div class="{{ f.cls }}"><label for="{{ f.id }}"><strong>{{ f.label }}</strong></label><p class="hint">{{ f.hint }}</p><textarea id="{{ f.id }}" rows="2" value="{{ f.v }}" onChange="{{ f.set }}"></textarea></div>
 </sc-for></div>
 <div class="box col" style="gap: 8px;"><sc-for list="{{ checks }}" as="c" hint-placeholder-count="5"><p style="display: flex; gap: 12px;"><strong style="{{ c.style }}">{{ c.state }}</strong><span>{{ c.text }}</span></p></sc-for></div>
+<sc-if value="{{ quality }}" hint-placeholder-val="{{ true }}"><div class="col" style="gap: 12px;"><h3>{{ quality.title }}</h3><p>{{ quality.note }}</p>
+<div class="box col" style="gap: 4px;"><sc-for list="{{ quality.items }}" as="q" hint-placeholder-count="2"><label for="{{ q.id }}" style="display: flex; gap: 12px; align-items: flex-start; min-height: 44px; padding-top: 8px;"><input id="{{ q.id }}" type="checkbox" checked="{{ q.on }}" onChange="{{ q.set }}" style="flex: 0 0 24px; width: 24px; height: 24px; margin: 0; accent-color: #00662F;"><span>{{ q.text }}</span></label></sc-for></div>
+<div class="two" style="align-items: stretch;"><div class="box"><p class="lab">{{ quality.weakLabel }}</p><p>{{ quality.weak }}</p></div><div class="box" style="border-left: 6px solid #00662F;"><p class="lab" style="color: #00662F;">{{ quality.betterLabel }}</p><p>{{ quality.better }}</p></div></div><p><strong>{{ quality.whyLabel }}</strong> {{ quality.why }}</p></div></sc-if>
 </div></sc-if>
 <div class="col" style="margin-top: 28px;">
 <div class="row"><button type="button" class="main" onClick="{{ copy }}">{{ ui.copy }}</button><button type="button" onClick="{{ print }}">{{ ui.print }}</button><button type="button" onClick="{{ clear }}">{{ clearText }}</button></div>
@@ -315,7 +318,7 @@ const CONFIG = {
   "Both lines have a name at each end",
   "I placed myself and at least three other options, including what customers do today",
   "I wrote how I know that customers care about both lines",
-  "My sentence is complete"
+  "Every part of my sentence is filled in"
  ],
  "ui": {
   "steps": [
@@ -335,13 +338,13 @@ const CONFIG = {
   "move": "Move the sliders to put this one on the map.",
   "inPlace": "In place.",
   "copy": "Copy my answers",
-  "copied": "Copied. Paste it into your workbook under the heading of this part. You can then leave the tables there empty.",
+  "copied": "Copied. Paste it into your workbook under the heading of this part. Then fill in only what the copied text does not cover.",
   "copyFallback": "Select the text below and copy it.",
   "print": "Print or save as PDF",
   "clear": "Clear my answers",
   "clearConfirm": "Press again to clear everything",
   "saved": "Your answers are saved in this browser only.",
-  "done": "Done",
+  "done": "Filled in",
   "todo": "To do",
   "save": "Save my answers to a file",
   "load": "Load answers from a file",
@@ -358,6 +361,20 @@ const CONFIG = {
    "other": "Show another card"
   },
   "drag": "Drag a name onto the map, or use the sliders above. You can move every point again."
+ },
+ "quality": {
+  "title": "Now judge the quality",
+  "note": "The list above shows what is filled in. It cannot tell you whether an answer is good. Tick a question when your answer is yes.",
+  "weakLabel": "Weak answer",
+  "betterLabel": "Better answer",
+  "whyLabel": "Why it is better:",
+  "questions": [
+   "Do my customers think about these two lines when they compare what they can buy?",
+   "Could a customer check my proof without asking me to explain it?"
+  ],
+  "weak": "For everyone, we are the soup with the best quality. We can show it: our customers love it.",
+  "better": "For office workers near the station, we are the lunch that arrives hot at noon. We can show it: the delivery time is written on every lid.",
+  "why": "It names one group and one difference, and anyone can check the proof."
  }
 };
 const ART = {};
@@ -437,6 +454,8 @@ class Component extends DCLogic {
       if(!Object.keys(o).length)return null;if(o[CONFIG.storageKey]){const old=this.state;try{this.state={...old,...this.own(o)};this.renderVals()}finally{this.state=old}}return o}catch(e){return null}}
   own(a){const b=this.blank();if(!a[CONFIG.storageKey])return{};const v=JSON.parse(a[CONFIG.storageKey]);for(const k in b)if(k in v)b[k]=v[k];return b}
   put(o){const a=document.activeElement;this.held=!!a&&a!==document.body;this.setState({copied:false,fallback:false,armed:false,sure:false,pending:null,fileMsg:'',...o})}
+  // Two quality questions under the checklist; the learner answers them alone.
+  quality(){const q=CONFIG.quality,a=this.state.qa||[];return q?{...q,items:q.questions.map((text,i)=>({text,id:'qa'+i,on:a.includes(i),set:e=>this.put({qa:e.target.checked?[...a.filter(x=>x!==i),i]:a.filter(x=>x!==i)})}))}:null}
   common(){const u=CONFIG.ui,s=this.state;return{t:CONFIG,ui:u,answers:this.text(),copied:s.copied?u.copied:'',fallback:!!s.fallback,clearText:s.armed?u.clearConfirm:u.clear,
     copy:()=>{const no=()=>{this.setState({fallback:true,copied:false});setTimeout(()=>{const x=document.getElementById('answers');if(x){x.focus();x.select()}},50)};
       try{navigator.clipboard.writeText(this.text()).then(()=>this.setState({copied:true,fallback:false,armed:false}),no)}catch(e){no()}},
@@ -446,9 +465,9 @@ class Component extends DCLogic {
       const was={};try{for(const k in a){was[k]=localStorage.getItem(k);localStorage.setItem(k,a[k])}}catch(e){for(const k in was)try{was[k]===null?localStorage.removeItem(k):localStorage.setItem(k,was[k])}catch(e){}return this.put({fileMsg:u.loadFail})}
       this.put({...this.own(a),warn:'',fileMsg:a[CONFIG.storageKey]?u.loaded:u.loadOther})},
     picked:e=>{const x=e.target,f=x.files&&x.files[0];if(!f)return;f.text().catch(()=>'').then(t=>{x.value='';const a=this.readFile(t);this.put({pending:a,fileMsg:a?'':u.loadBad})})},
-    print:()=>window.print(),noop:()=>{},
+    print:()=>window.print(),noop:()=>{},quality:this.quality(),
     clear:()=>{if(!s.armed)return this.put({armed:true});this.setState({...this.blank(),armed:false,copied:false,fallback:false,pending:null,fileMsg:'',warn:''})}}}
-  blank(){const own={};Object.keys(CONFIG.own.fields).forEach(k=>own[k]='');return{step:0,seg:CONFIG.segments.cards.map(()=>''),map:0,pick:-1,own,four:['','','',''],pts:CONFIG.own.names.map(()=>({name:'',x:50,y:50,set:false}))}}
+  blank(){const own={};Object.keys(CONFIG.own.fields).forEach(k=>own[k]='');return{qa:[],step:0,seg:CONFIG.segments.cards.map(()=>''),map:0,pick:-1,own,four:['','','',''],pts:CONFIG.own.names.map(()=>({name:'',x:50,y:50,set:false}))}}
   state=this.load(this.blank());
   sentence(){const o=this.state.own,R={who:/^for\s+/i,what:/^we(\s+are|’re|'re)\s+/i,proof:/^we can show it:?\s*/i},v=x=>x.trim().replace(/[.,;?!]+$/,'');return['who','what','proof'].map((k,i)=>CONFIG.own.parts[i].replace('…',()=>v(o[k]).replace(R[k],'')||'…')).join(' ')}
   onMap(i){const p=this.state.pts[i];return p.set&&(i===4||!!p.name.trim())}
@@ -475,7 +494,7 @@ class Component extends DCLogic {
       rows:s.pts.map((p,i)=>({id:'p'+i,label:O.names[i],named:i<4,name:p.name,nameLabel:O.names[i]+'. '+O.pointName,set:e=>setP(i,{name:e.target.value}),msg:!p.set&&(i===4||p.name.trim())?u.move:'',
         sliders:['x','y'].map((a,j)=>({id:a+i,a:o[a+'0']||O.axis[j]+': 0',b:o[a+'1']||'100',v:String(p[a]),label:`${O.names[i]}. ${O.axis[j]}: ${o[a+'0']||0} – ${o[a+'1']||100}`,set:e=>setP(i,{[a]:+e.target.value,set:true})}))})),
       hasMap,noMap:!hasMap,mine:{...this.view(E,s.pts.map((p,i)=>this.onMap(i)?{...this.pt(i===4?u.you:p.name,p.x,p.y,i===4),free:String(i)}:null).filter(Boolean),s.pts.map((p,i)=>this.onMap(i)?(i===4?u.you:p.name)+': '+this.where(p.x,p.y,E):'').filter(Boolean)),plane:'mine'},
-      sentence:this.sentence(),checks:ck.map((d,i)=>({text:C.checks[i],state:d?u.done:u.todo,style:`flex:0 0 52px;color:${d?'#00662F':'#031241'}`}))}}
+      sentence:this.sentence(),checks:ck.map((d,i)=>({text:C.checks[i],state:d?u.done:u.todo,style:`flex:0 0 72px;color:${d?'#00662F':'#031241'}`}))}}
 }
 DC.mount(Component,document.getElementById("tpl"),document.getElementById("root"));
 // Inside a Canvas page, ask Canvas to fit the frame to the content (lti.frameResize).

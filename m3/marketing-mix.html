@@ -64,6 +64,9 @@ a{color:#00662F}a:hover{color:#003612}
 <div class="col" style="gap: 8px;"><h3>{{ t.own.first }}</h3><div class="row"><sc-for list="{{ firsts }}" as="b" hint-placeholder-count="7"><button type="button" class="{{ b.cls }}" aria-pressed="{{ b.on }}" onClick="{{ b.pick }}">{{ b.text }}</button></sc-for></div></div>
 <div><label for="why"><strong>{{ t.own.firstReason }}</strong></label><textarea id="why" rows="2" value="{{ why }}" onChange="{{ setWhy }}"></textarea></div>
 <div class="box col" style="gap: 8px;"><sc-for list="{{ checks }}" as="c" hint-placeholder-count="5"><p style="display: flex; gap: 12px;"><strong style="{{ c.style }}">{{ c.state }}</strong><span>{{ c.text }}</span></p></sc-for></div>
+<sc-if value="{{ quality }}" hint-placeholder-val="{{ true }}"><div class="col" style="gap: 12px;"><h3>{{ quality.title }}</h3><p>{{ quality.note }}</p>
+<div class="box col" style="gap: 4px;"><sc-for list="{{ quality.items }}" as="q" hint-placeholder-count="2"><label for="{{ q.id }}" style="display: flex; gap: 12px; align-items: flex-start; min-height: 44px; padding-top: 8px;"><input id="{{ q.id }}" type="checkbox" checked="{{ q.on }}" onChange="{{ q.set }}" style="flex: 0 0 24px; width: 24px; height: 24px; margin: 0; accent-color: #00662F;"><span>{{ q.text }}</span></label></sc-for></div>
+<div class="two" style="align-items: stretch;"><div class="box"><p class="lab">{{ quality.weakLabel }}</p><p>{{ quality.weak }}</p></div><div class="box" style="border-left: 6px solid #00662F;"><p class="lab" style="color: #00662F;">{{ quality.betterLabel }}</p><p>{{ quality.better }}</p></div></div><p><strong>{{ quality.whyLabel }}</strong> {{ quality.why }}</p></div></sc-if>
 </div></sc-if>
 <div class="col" style="margin-top: 28px;">
 <div class="row"><button type="button" class="main" onClick="{{ copy }}">{{ ui.copy }}</button><button type="button" onClick="{{ print }}">{{ ui.print }}</button><button type="button" onClick="{{ clear }}">{{ clearText }}</button></div>
@@ -247,13 +250,13 @@ const CONFIG = {
   "right": "Yes.",
   "again": "Think again.",
   "copy": "Copy my answers",
-  "copied": "Copied. Paste it into your workbook under the heading of this part. You can then leave the tables there empty.",
+  "copied": "Copied. Paste it into your workbook under the heading of this part. Then fill in only what the copied text does not cover.",
   "copyFallback": "Select the text below and copy it.",
   "print": "Print or save as PDF",
   "clear": "Clear my answers",
   "clearConfirm": "Press again to clear everything",
   "saved": "Your answers are saved in this browser only.",
-  "done": "Done",
+  "done": "Filled in",
   "todo": "To do",
   "save": "Save my answers to a file",
   "load": "Load answers from a file",
@@ -281,6 +284,20 @@ const CONFIG = {
    "no": "These do not fit your position yet: {x}. Change the decision, or ask whether your position is right.",
    "some": "{y} of {n} decisions so far fit your position."
   }
+ },
+ "quality": {
+  "title": "Now judge the quality",
+  "note": "The list above shows what is filled in. It cannot tell you whether an answer is good. Tick a question when your answer is yes.",
+  "weakLabel": "Weak answer",
+  "betterLabel": "Better answer",
+  "whyLabel": "Why it is better:",
+  "questions": [
+   "If a customer saw only my price and my place, could they guess my position?",
+   "Have I looked for two decisions that work against each other?"
+  ],
+  "weak": "Position: a special lunch for a few offices. Price: the lowest in town. Place: every supermarket.",
+  "better": "Position: a hot lunch without a queue. Price: 6 euros, one more than in the canteen. Place: delivered to ten offices.",
+  "why": "Price and place support the position. In the weak answer they work against it."
  }
 };
 const ART = {};
@@ -360,6 +377,8 @@ class Component extends DCLogic {
       if(!Object.keys(o).length)return null;if(o[CONFIG.storageKey]){const old=this.state;try{this.state={...old,...this.own(o)};this.renderVals()}finally{this.state=old}}return o}catch(e){return null}}
   own(a){const b=this.blank();if(!a[CONFIG.storageKey])return{};const v=JSON.parse(a[CONFIG.storageKey]);for(const k in b)if(k in v)b[k]=v[k];return b}
   put(o){const a=document.activeElement;this.held=!!a&&a!==document.body;this.setState({copied:false,fallback:false,armed:false,sure:false,pending:null,fileMsg:'',...o})}
+  // Two quality questions under the checklist; the learner answers them alone.
+  quality(){const q=CONFIG.quality,a=this.state.qa||[];return q?{...q,items:q.questions.map((text,i)=>({text,id:'qa'+i,on:a.includes(i),set:e=>this.put({qa:e.target.checked?[...a.filter(x=>x!==i),i]:a.filter(x=>x!==i)})}))}:null}
   common(){const u=CONFIG.ui,s=this.state;return{t:CONFIG,ui:u,answers:this.text(),copied:s.copied?u.copied:'',fallback:!!s.fallback,clearText:s.armed?u.clearConfirm:u.clear,
     copy:()=>{const no=()=>{this.setState({fallback:true,copied:false});setTimeout(()=>{const x=document.getElementById('answers');if(x){x.focus();x.select()}},50)};
       try{navigator.clipboard.writeText(this.text()).then(()=>this.setState({copied:true,fallback:false,armed:false}),no)}catch(e){no()}},
@@ -369,10 +388,10 @@ class Component extends DCLogic {
       const was={};try{for(const k in a){was[k]=localStorage.getItem(k);localStorage.setItem(k,a[k])}}catch(e){for(const k in was)try{was[k]===null?localStorage.removeItem(k):localStorage.setItem(k,was[k])}catch(e){}return this.put({fileMsg:u.loadFail})}
       this.put({...this.own(a),warn:'',fileMsg:a[CONFIG.storageKey]?u.loaded:u.loadOther})},
     picked:e=>{const x=e.target,f=x.files&&x.files[0];if(!f)return;f.text().catch(()=>'').then(t=>{x.value='';const a=this.readFile(t);this.put({pending:a,fileMsg:a?'':u.loadBad})})},
-    print:()=>window.print(),noop:()=>{},
+    print:()=>window.print(),noop:()=>{},quality:this.quality(),
     clear:()=>{if(!s.armed)return this.put({armed:true});this.setState({...this.blank(),armed:false,copied:false,fallback:false,pending:null,fileMsg:'',warn:''})}}}
   keys(){return Object.keys(CONFIG.ps)}
-  blank(){const own={},fit={};this.keys().forEach(k=>{own[k]='';fit[k]=''});return{step:0,sort:CONFIG.sort.cards.map(()=>''),draft:CONFIG.draft.cards.map(()=>''),position:'',own,fit,first:'',why:''}}
+  blank(){const own={},fit={};this.keys().forEach(k=>{own[k]='';fit[k]=''});return{qa:[],step:0,sort:CONFIG.sort.cards.map(()=>''),draft:CONFIG.draft.cards.map(()=>''),position:'',own,fit,first:'',why:''}}
   state=this.load(this.blank());
   text(){const s=this.state,O=CONFIG.own;return[CONFIG.title,'',O.position+': '+s.position,'',...this.keys().flatMap(k=>[CONFIG.ps[k]+': '+s.own[k],'   '+O.fit+' '+s.fit[k]]),'',O.first+': '+(CONFIG.ps[s.first]||''),O.firstReason+' '+s.why].join('\n')}
   renderVals(){const s=this.state,u=CONFIG.ui,C=CONFIG,O=C.own,go=i=>()=>this.put({step:i}),r0=i=>s.sort[i]===C.sort.cards[i].place,want=i=>C.draft.cards[i].drop?'drop':'keep',r1=i=>s.draft[i]===want(i),sorted=C.sort.cards.every((c,i)=>r0(i)),drafted=C.draft.cards.every((c,i)=>r1(i)),K=this.keys();
@@ -385,7 +404,7 @@ class Component extends DCLogic {
       position:s.position,setPosition:e=>this.put({position:e.target.value}),
       own:K.map(k=>({id:'f-'+k,label:C.ps[k]+'.',q:C.questions[k],hint:O.example[k],v:s.own[k],set:e=>this.put({own:{...s.own,[k]:e.target.value}}),fitLabel:C.ps[k]+'. '+O.fit,fit:O.values.map(v=>({text:v,on:s.fit[k]===v,cls:s.fit[k]===v?'on':'',pick:()=>this.put({fit:{...s.fit,[k]:v}})}))})),
       firsts:K.map(k=>({text:C.ps[k],on:s.first===k,cls:s.first===k?'on':'',pick:()=>this.put({first:k})})),why:s.why,setWhy:e=>this.put({why:e.target.value}),
-      checks:ck.map((d,i)=>({text:C.checks[i],state:d?u.done:u.todo,style:`flex:0 0 52px;color:${d?'#00662F':'#031241'}`}))}}
+      checks:ck.map((d,i)=>({text:C.checks[i],state:d?u.done:u.todo,style:`flex:0 0 72px;color:${d?'#00662F':'#031241'}`}))}}
 }
 DC.mount(Component,document.getElementById("tpl"),document.getElementById("root"));
 // Inside a Canvas page, ask Canvas to fit the frame to the content (lti.frameResize).

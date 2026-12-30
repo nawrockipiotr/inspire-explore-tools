@@ -53,8 +53,13 @@ a{color:#00662F}a:hover{color:#003612}
 <div class="two"><sc-for list="{{ first }}" as="f" hint-placeholder-count="3"><div class="{{ f.cls }}"><label for="{{ f.id }}"><strong>{{ f.label }}</strong></label><p class="hint">{{ f.hint }}</p><textarea id="{{ f.id }}" rows="2" value="{{ f.v }}" onChange="{{ f.set }}"></textarea></div></sc-for></div>
 <sc-for list="{{ picks }}" as="g" hint-placeholder-count="2"><div role="group" aria-label="{{ g.label }}"><p style="margin: 0 0 6px;"><strong>{{ g.label }}</strong></p><div class="row"><sc-for list="{{ g.items }}" as="b" hint-placeholder-count="4"><button type="button" class="{{ b.cls }}" aria-pressed="{{ b.on }}" onClick="{{ b.pick }}">{{ b.text }}</button></sc-for></div><p role="status" style="font-weight: 700; margin-top: 6px;">{{ g.warn }}</p></div></sc-for>
 <sc-for list="{{ rest }}" as="f" hint-placeholder-count="2"><div><label for="{{ f.id }}"><strong>{{ f.label }}</strong></label><p class="hint">{{ f.hint }}</p><textarea id="{{ f.id }}" rows="2" value="{{ f.v }}" onChange="{{ f.set }}"></textarea></div></sc-for>
+<div role="status"><sc-if value="{{ cmp }}" hint-placeholder-val="{{ false }}"><div class="box col" style="gap: 6px;"><p><strong>{{ ui.compare }}: {{ cmp.source }}</strong></p><p><strong>{{ ui.gives }}.</strong> {{ cmp.give }}</p><p><strong>{{ ui.fits }}.</strong> {{ cmp.fits }}.</p><p>{{ ui.compareAsk }}</p></div></sc-if></div>
+<sc-for list="{{ rest2 }}" as="f" hint-placeholder-count="2"><div><label for="{{ f.id }}"><strong>{{ f.label }}</strong></label><p class="hint">{{ f.hint }}</p><textarea id="{{ f.id }}" rows="2" value="{{ f.v }}" onChange="{{ f.set }}"></textarea></div></sc-for>
 <div class="dark"><p class="big">{{ sentence }}</p></div>
-<div class="box col" style="gap: 8px;"><sc-for list="{{ checks }}" as="c" hint-placeholder-count="5"><p style="display: flex; gap: 12px;"><strong style="{{ c.style }}">{{ c.state }}</strong><span>{{ c.text }}</span></p></sc-for></div></div></sc-if></div>
+<div class="box col" style="gap: 8px;"><sc-for list="{{ checks }}" as="c" hint-placeholder-count="5"><p style="display: flex; gap: 12px;"><strong style="{{ c.style }}">{{ c.state }}</strong><span>{{ c.text }}</span></p></sc-for></div>
+<sc-if value="{{ quality }}" hint-placeholder-val="{{ true }}"><div class="col" style="gap: 12px;"><h3>{{ quality.title }}</h3><p>{{ quality.note }}</p>
+<div class="box col" style="gap: 4px;"><sc-for list="{{ quality.items }}" as="q" hint-placeholder-count="2"><label for="{{ q.id }}" style="display: flex; gap: 12px; align-items: flex-start; min-height: 44px; padding-top: 8px;"><input id="{{ q.id }}" type="checkbox" checked="{{ q.on }}" onChange="{{ q.set }}" style="flex: 0 0 24px; width: 24px; height: 24px; margin: 0; accent-color: #00662F;"><span>{{ q.text }}</span></label></sc-for></div>
+<div class="two" style="align-items: stretch;"><div class="box"><p class="lab">{{ quality.weakLabel }}</p><p>{{ quality.weak }}</p></div><div class="box" style="border-left: 6px solid #00662F;"><p class="lab" style="color: #00662F;">{{ quality.betterLabel }}</p><p>{{ quality.better }}</p></div></div><p><strong>{{ quality.whyLabel }}</strong> {{ quality.why }}</p></div></sc-if></div></sc-if></div>
 <div class="col" style="margin-top: 28px;">
 <div class="row"><button type="button" class="main" onClick="{{ copy }}">{{ ui.copy }}</button><button type="button" onClick="{{ print }}">{{ ui.print }}</button><button type="button" onClick="{{ clear }}">{{ clearText }}</button></div>
 <div class="row"><button type="button" onClick="{{ save }}">{{ ui.save }}</button><button type="button" onClick="{{ loadFile }}">{{ loadText }}</button><input id="answers-file" type="file" accept=".json,application/json" style="display: none;" onChange="{{ picked }}"></div>
@@ -223,7 +228,7 @@ const CONFIG = {
    "what": "Start with a noun, for example: a first batch for ten cafés.",
    "amount": "Take the lowest point from your cash plan.",
    "when": "The end of the month before your account falls below zero, for example: the end of month 1.",
-   "give": "Repayment, a share of the company, a report or a product. For your own savings, write how much you are ready to lose.",
+   "give": "Repayment, a share of the company, a report or a product. For your own savings, write how much you are ready to lose. After you write, the tool shows the row from the lesson.",
    "ask": "Look for their conditions online or ask them directly."
   },
   "warn": {
@@ -260,18 +265,22 @@ const CONFIG = {
   ],
   "needs": "The team needs",
   "again": "Choose another offer to compare.",
+  "compare": "Compare your answer with the lesson",
+  "gives": "What you give in return",
+  "fits": "When it often fits",
+  "compareAsk": "Is something missing in your answer? Add it.",
   "next": "Next moment",
   "toOwn": "Choose my own source",
   "seen": "Fitting offer found",
   "open": "Still open",
   "copy": "Copy my answers",
-  "copied": "Copied. Paste it into your workbook under the heading of this part. You can then leave the tables there empty.",
+  "copied": "Copied. Paste it into your workbook under the heading of this part. Then fill in only what the copied text does not cover.",
   "copyFallback": "Select the text below and copy it.",
   "print": "Print or save as PDF",
   "clear": "Clear my answers",
   "clearConfirm": "Press again to clear everything",
   "saved": "Your answers are saved in this browser only.",
-  "done": "Done",
+  "done": "Filled in",
   "todo": "To do",
   "save": "Save my answers to a file",
   "load": "Load answers from a file",
@@ -281,9 +290,61 @@ const CONFIG = {
   "loadOther": "This file has no answers for this tool.",
   "loadFail": "This browser does not allow the course to save answers. Nothing was changed."
  },
+ "compare": [
+  [
+   "Your own money is at risk. You keep all decisions.",
+   "First tests, small amounts"
+  ],
+  [
+   "Agree in writing whether it is a loan, a share or a gift. A loss can also cost you a friendship.",
+   "First tests, small amounts"
+  ],
+  [
+   "The work described in the application, with reports. Some grants pay only after you have spent the money.",
+   "Tests and development, when you can wait for a decision"
+  ],
+  [
+   "Repayment with interest. Banks often ask for sales figures and a guarantee.",
+   "Regular sales that will cover the repayments"
+  ],
+  [
+   "The product, sent later to many people who paid in advance.",
+   "A finished sample that shoppers understand quickly"
+  ],
+  [
+   "Small shares for many investors, through an online platform.",
+   "Growth, when many people already know you"
+  ],
+  [
+   "A share, and often a voice in decisions. Many angels also bring contacts and advice.",
+   "First sales and a plan to grow"
+  ],
+  [
+   "A larger share and a say in the company. The fund expects fast growth.",
+   "Growth across many markets"
+  ],
+  [
+   "Until the loan is converted, it is a debt. Later the investor gets a share. Agree what happens if no next investor comes.",
+   "A young company that cannot say yet what it is worth"
+  ]
+ ],
  "live": {
   "drop": "Drag an offer here, or press it below.",
   "first": "The first offer you tried was the one that fits at {n} of the 4 moments."
+ },
+ "quality": {
+  "title": "Now judge the quality",
+  "note": "The list above shows what is filled in. It cannot tell you whether an answer is good. Tick a question when your answer is yes.",
+  "weakLabel": "Weak answer",
+  "betterLabel": "Better answer",
+  "whyLabel": "Why it is better:",
+  "questions": [
+   "Does this source give money to companies at my stage?",
+   "Could I accept what they want in return, even if sales are slow?"
+  ],
+  "weak": "I need a lot of money for marketing. I will ask investors.",
+  "better": "I need 4,000 euros by the end of March for a second soup kettle. Ten offices order every week, and these sales will cover the repayments. I will ask the bank first. It will want monthly payments with interest.",
+  "why": "It says how much, by when and for what. It also shows why this source fits and what it wants in return."
  }
 };
 // Minimal renderer for the Claude Design template syntax used by the three tools: {{path}}, sc-for, sc-if, on* handlers.
@@ -362,6 +423,8 @@ class Component extends DCLogic {
       if(!Object.keys(o).length)return null;if(o[CONFIG.storageKey]){const old=this.state;try{this.state={...old,...this.own(o)};this.renderVals()}finally{this.state=old}}return o}catch(e){return null}}
   own(a){const b=this.blank();if(!a[CONFIG.storageKey])return{};const v=JSON.parse(a[CONFIG.storageKey]);for(const k in b)if(k in v)b[k]=v[k];return b}
   put(o){const a=document.activeElement;this.held=!!a&&a!==document.body;this.setState({copied:false,fallback:false,armed:false,sure:false,pending:null,fileMsg:'',...o})}
+  // Two quality questions under the checklist; the learner answers them alone.
+  quality(){const q=CONFIG.quality,a=this.state.qa||[];return q?{...q,items:q.questions.map((text,i)=>({text,id:'qa'+i,on:a.includes(i),set:e=>this.put({qa:e.target.checked?[...a.filter(x=>x!==i),i]:a.filter(x=>x!==i)})}))}:null}
   common(){const u=CONFIG.ui,s=this.state;return{t:CONFIG,ui:u,answers:this.text(),copied:s.copied?u.copied:'',fallback:!!s.fallback,clearText:s.armed?u.clearConfirm:u.clear,
     copy:()=>{const no=()=>{this.setState({fallback:true,copied:false});setTimeout(()=>{const x=document.getElementById('answers');if(x){x.focus();x.select()}},50)};
       try{navigator.clipboard.writeText(this.text()).then(()=>this.setState({copied:true,fallback:false,armed:false}),no)}catch(e){no()}},
@@ -371,9 +434,9 @@ class Component extends DCLogic {
       const was={};try{for(const k in a){was[k]=localStorage.getItem(k);localStorage.setItem(k,a[k])}}catch(e){for(const k in was)try{was[k]===null?localStorage.removeItem(k):localStorage.setItem(k,was[k])}catch(e){}return this.put({fileMsg:u.loadFail})}
       this.put({...this.own(a),warn:'',fileMsg:a[CONFIG.storageKey]?u.loaded:u.loadOther})},
     picked:e=>{const x=e.target,f=x.files&&x.files[0];if(!f)return;f.text().catch(()=>'').then(t=>{x.value='';const a=this.readFile(t);this.put({pending:a,fileMsg:a?'':u.loadBad})})},
-    print:()=>window.print(),noop:()=>{},
+    print:()=>window.print(),noop:()=>{},quality:this.quality(),
     clear:()=>{if(!s.armed)return this.put({armed:true});this.setState({...this.blank(),armed:false,copied:false,fallback:false,pending:null,fileMsg:'',warn:''})}}}
-  blank(){return{step:0,at:0,tried:CONFIG.moments.map(()=>[]),what:'',amount:'',when:'',moment:-1,source:-1,give:'',backup:-1,ask:''}}
+  blank(){return{qa:[],step:0,at:0,tried:CONFIG.moments.map(()=>[]),what:'',amount:'',when:'',moment:-1,source:-1,give:'',backup:-1,ask:''}}
   state=this.load(this.blank());
   sentence(){const s=this.state,O=CONFIG.own,src=O.sources[s.source],v=k=>s[k].trim().replace(/[.\s]+$/,'')||'…';return(s.source===0?CONFIG.savingsSentence:O.sentence).replace('{amount}',()=>v('amount')).replace('{when}',()=>v('when').replace(/^by\s+/i,'')).replace('{what}',()=>v('what').replace(/^(An?|The|My|Our|Some) /,x=>x.toLowerCase())).replace('{source}',()=>src?CONFIG.sourceIn[src]:'…')}
   drop(a,b){if(b==='need')this.take(+a.slice(6))}
@@ -387,8 +450,8 @@ class Component extends DCLogic {
       tabs:C.moments.map((x,i)=>({text:(i+1)+' '+x.title,state:fits(i)?u.seen:u.open,on:i===s.at,cls:i===s.at?'on':'',pick:()=>this.put({at:i,pk:-1})})),cur:{amount:M.amount,text:M.text},tip:T.length&&!ok?u.again:'',
       offers:M.offers.map((o,i)=>{const open=T.includes(i);return{text:o.text,open,cls:open?'offer open '+o.verdict:'offer',verdict:C.verdicts[o.verdict],vc:'plate '+o.verdict,why:i===gi?'':o.why,drag:'offer:'+i,pick:()=>this.take(i)}}),
       notLast:s.at<C.moments.length-1,next:()=>this.put({at:s.at+1,pk:-1}),all:C.moments.every((_,m)=>fits(m)),toOwn:go(1),
-      first:[field('what','wide'),field('amount'),field('when')],picks:[pick('moment',O.moments),pick('source',O.sources,ws),pick('backup',O.sources,wb)],rest:[field('give'),field('ask')],sentence:this.sentence(),
-      checks:ck.map((d,i)=>({text:C.checks[i],state:d?u.done:u.todo,style:`flex:0 0 52px;color:${d?'#00662F':'#031241'}`}))}}
+      first:[field('what','wide'),field('amount'),field('when')],picks:[pick('moment',O.moments),pick('source',O.sources,ws),pick('backup',O.sources,wb)],rest:[field('give')],rest2:[field('ask')],cmp:s.give.trim()&&C.compare[s.source]?{source:O.sources[s.source],give:C.compare[s.source][0],fits:C.compare[s.source][1]}:null,sentence:this.sentence(),
+      checks:ck.map((d,i)=>({text:C.checks[i],state:d?u.done:u.todo,style:`flex:0 0 72px;color:${d?'#00662F':'#031241'}`}))}}
 }
 DC.mount(Component,document.getElementById("tpl"),document.getElementById("root"));
 // Inside a Canvas page, ask Canvas to fit the frame to the content (lti.frameResize).

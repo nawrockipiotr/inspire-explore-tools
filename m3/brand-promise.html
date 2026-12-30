@@ -58,7 +58,10 @@ a{color:#00662F}a:hover{color:#003612}
 <div class="dkh"><p class="lab">{{ count }}</p><div class="segs" aria-hidden="true"><sc-for list="{{ segs }}" as="g" hint-placeholder-count="9"><i class="{{ g.cls }}"></i></sc-for></div></div>
 <div class="ob"><div class="col"><sc-for list="{{ fields }}" as="f" hint-placeholder-count="9"><div><label for="{{ f.id }}"><strong>{{ f.label }}</strong></label><p class="hint">{{ f.hint }}</p><textarea id="{{ f.id }}" rows="2" value="{{ f.v }}" onChange="{{ f.set }}"></textarea><p class="warn" role="status">{{ f.warn }}</p></div></sc-for></div>
 <div class="card"><p class="lab" style="color: #96C247;">{{ t.own.card }}</p><sc-for list="{{ card }}" as="c" hint-placeholder-count="6"><div class="{{ c.cls }}" data-fx="{{ c.fx }}"><p class="hint">{{ c.q }}</p><p><strong>{{ c.v }}</strong></p></div></sc-for></div></div>
-<div class="box col" style="gap: 8px;"><sc-for list="{{ checks }}" as="c" hint-placeholder-count="4"><p style="display: flex; gap: 12px;"><strong style="{{ c.style }}">{{ c.state }}</strong><span>{{ c.text }}</span></p></sc-for></div></div></sc-if></div>
+<div class="box col" style="gap: 8px;"><sc-for list="{{ checks }}" as="c" hint-placeholder-count="4"><p style="display: flex; gap: 12px;"><strong style="{{ c.style }}">{{ c.state }}</strong><span>{{ c.text }}</span></p></sc-for></div>
+<sc-if value="{{ quality }}" hint-placeholder-val="{{ true }}"><div class="col" style="gap: 12px;"><h3>{{ quality.title }}</h3><p>{{ quality.note }}</p>
+<div class="box col" style="gap: 4px;"><sc-for list="{{ quality.items }}" as="q" hint-placeholder-count="2"><label for="{{ q.id }}" style="display: flex; gap: 12px; align-items: flex-start; min-height: 44px; padding-top: 8px;"><input id="{{ q.id }}" type="checkbox" checked="{{ q.on }}" onChange="{{ q.set }}" style="flex: 0 0 24px; width: 24px; height: 24px; margin: 0; accent-color: #00662F;"><span>{{ q.text }}</span></label></sc-for></div>
+<div class="two" style="align-items: stretch;"><div class="box"><p class="lab">{{ quality.weakLabel }}</p><p>{{ quality.weak }}</p></div><div class="box" style="border-left: 6px solid #00662F;"><p class="lab" style="color: #00662F;">{{ quality.betterLabel }}</p><p>{{ quality.better }}</p></div></div><p><strong>{{ quality.whyLabel }}</strong> {{ quality.why }}</p></div></sc-if></div></sc-if></div>
 <div class="col" style="margin-top: 28px;">
 <div class="row"><button type="button" class="main" onClick="{{ copy }}">{{ ui.copy }}</button><button type="button" onClick="{{ print }}">{{ ui.print }}</button><button type="button" onClick="{{ clear }}">{{ clearText }}</button></div>
 <div class="row"><button type="button" onClick="{{ save }}">{{ ui.save }}</button><button type="button" onClick="{{ loadFile }}">{{ loadText }}</button><input id="answers-file" type="file" accept=".json,application/json" style="display: none;" onChange="{{ picked }}"></div>
@@ -293,6 +296,32 @@ const CONFIG = {
    "healthy",
    "healthier"
   ],
+  "products": [
+   "beans",
+   "peas",
+   "tea",
+   "lentils",
+   "apples",
+   "peppers",
+   "onions",
+   "olives",
+   "asparagus",
+   "salad",
+   "salads",
+   "vegetables",
+   "cabbage",
+   "tomatoes",
+   "grapes",
+   "coffee",
+   "herbs",
+   "juice",
+   "leaves",
+   "chillies",
+   "kale",
+   "figs",
+   "bananas",
+   "pesto"
+  ],
   "warn": "“{x}” is a general word. What exactly can you show?",
   "fields": [
    {
@@ -353,7 +382,7 @@ const CONFIG = {
  },
  "checks": [
   "All six questions have an answer",
-  "My claim has a proof",
+  "I wrote a claim and how I can show it",
   "My claim uses none of the general words this tool knows",
   "I know which contact to watch"
  ],
@@ -377,10 +406,10 @@ const CONFIG = {
   "same": "Trust stays the same.",
   "kept": "{n} of {m} contacts made the promise stronger.",
   "count": "{n} of {m} answers written",
-  "done": "Done",
+  "done": "Filled in",
   "todo": "To do",
   "copy": "Copy my answers",
-  "copied": "Copied. Paste it into your workbook under the heading of this part. You can then leave the tables there empty.",
+  "copied": "Copied. Paste it into part 2 of your workbook. Then fill in the tables about the answers that are still a wish, what two people expect and the name you are thinking about. The copied text does not include them.",
   "copyFallback": "Select the text below and copy it.",
   "print": "Print or save as PDF",
   "clear": "Clear my answers",
@@ -401,6 +430,20 @@ const CONFIG = {
    "hint": "Drag the card to a box, or press the box.",
    "other": "Show another card"
   }
+ },
+ "quality": {
+  "title": "Now judge the quality",
+  "note": "The list above shows what is filled in. It cannot tell you whether an answer is good. Tick a question when your answer is yes.",
+  "weakLabel": "Weak answer",
+  "betterLabel": "Better answer",
+  "whyLabel": "Why it is better:",
+  "questions": [
+   "Could a buyer check my claim without my help?",
+   "Do I know what I would tell a customer on a day when I cannot keep the promise?"
+  ],
+  "weak": "Our soup is good for you and good for the planet.",
+  "better": "All the vegetables in this soup come from two farms in the region. Their names are on the lid.",
+  "why": "A buyer can check it. The weak answer promises a lot and shows nothing."
  }
 };
 const ART = {};
@@ -480,6 +523,8 @@ class Component extends DCLogic {
       if(!Object.keys(o).length)return null;if(o[CONFIG.storageKey]){const old=this.state;try{this.state={...old,...this.own(o)};this.renderVals()}finally{this.state=old}}return o}catch(e){return null}}
   own(a){const b=this.blank();if(!a[CONFIG.storageKey])return{};const v=JSON.parse(a[CONFIG.storageKey]);for(const k in b)if(k in v)b[k]=v[k];return b}
   put(o){const a=document.activeElement;this.held=!!a&&a!==document.body;this.setState({copied:false,fallback:false,armed:false,sure:false,pending:null,fileMsg:'',...o})}
+  // Two quality questions under the checklist; the learner answers them alone.
+  quality(){const q=CONFIG.quality,a=this.state.qa||[];return q?{...q,items:q.questions.map((text,i)=>({text,id:'qa'+i,on:a.includes(i),set:e=>this.put({qa:e.target.checked?[...a.filter(x=>x!==i),i]:a.filter(x=>x!==i)})}))}:null}
   common(){const u=CONFIG.ui,s=this.state;return{t:CONFIG,ui:u,answers:this.text(),copied:s.copied?u.copied:'',fallback:!!s.fallback,clearText:s.armed?u.clearConfirm:u.clear,
     copy:()=>{const no=()=>{this.setState({fallback:true,copied:false});setTimeout(()=>{const x=document.getElementById('answers');if(x){x.focus();x.select()}},50)};
       try{navigator.clipboard.writeText(this.text()).then(()=>this.setState({copied:true,fallback:false,armed:false}),no)}catch(e){no()}},
@@ -489,15 +534,15 @@ class Component extends DCLogic {
       const was={};try{for(const k in a){was[k]=localStorage.getItem(k);localStorage.setItem(k,a[k])}}catch(e){for(const k in was)try{was[k]===null?localStorage.removeItem(k):localStorage.setItem(k,was[k])}catch(e){}return this.put({fileMsg:u.loadFail})}
       this.put({...this.own(a),warn:'',fileMsg:a[CONFIG.storageKey]?u.loaded:u.loadOther})},
     picked:e=>{const x=e.target,f=x.files&&x.files[0];if(!f)return;f.text().catch(()=>'').then(t=>{x.value='';const a=this.readFile(t);this.put({pending:a,fileMsg:a?'':u.loadBad})})},
-    print:()=>window.print(),noop:()=>{},
+    print:()=>window.print(),noop:()=>{},quality:this.quality(),
     clear:()=>{if(!s.armed)return this.put({armed:true});this.setState({...this.blank(),armed:false,copied:false,fallback:false,pending:null,fileMsg:'',warn:''})}}}
   ids(){return CONFIG.own.fields.map(f=>f.id)}
-  blank(){const own={};this.ids().forEach(k=>own[k]='');return{step:0,claims:CONFIG.label.cards.map(()=>''),run:null,own}}
+  blank(){const own={};this.ids().forEach(k=>own[k]='');return{qa:[],step:0,claims:CONFIG.label.cards.map(()=>''),run:null,own}}
   state=this.load(this.blank());
   // Four contacts drawn at random; the last round's contacts are left out first.
   begin(){const n=CONFIG.keep.contacts.length,mix=a=>a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(x=>x[1]),old=this.state.run?this.state.run.ids:[],all=[...Array(n).keys()],ids=[...mix(all.filter(i=>!old.includes(i))),...mix(all.filter(i=>old.includes(i)))].slice(0,CONFIG.keep.rounds);this.put({run:{ids,at:0,picks:[],no:(this.state.run?this.state.run.no:0)+1}})}
   level(r){return r.picks.reduce((a,p,i)=>Math.max(0,Math.min(10,a+CONFIG.keep.contacts[r.ids[i]].options[p].trust)),CONFIG.keep.start)}
-  general(x){const w=' '+x.toLowerCase().replace(/[^a-z-]+/g,' ')+' ';return CONFIG.own.general.find(g=>w.includes(' '+g+' '))||''}
+  general(x){const w=(' '+x.toLowerCase().replace(/[^a-z-]+/g,' ')+' ').replace(new RegExp(' green (?=('+CONFIG.own.products.join('|')+') )','g'),' ');return CONFIG.own.general.find(g=>w.includes(' '+g+' '))||''}
   text(){const s=this.state,o=[CONFIG.title,''];CONFIG.own.fields.forEach(f=>o.push(f.label+' '+s.own[f.id]));return o.join('\n')}
   renderVals(){const s=this.state,C=CONFIG,u=C.ui,K=C.keep,go=i=>()=>this.put({step:i}),claims=this.deck({key:'claims',cards:C.label.cards,zones:C.label.zones,want:i=>C.label.cards[i].place,right:u.right,wrong:u.wrong});
     const lines=C.label.cards.map((c,i)=>({c,i})).filter(({c,i})=>s.claims[i]===c.place).map(({c,i})=>({text:c.line||c.text,fx:'land:'+i})),r=s.run,over=r&&r.at>=r.ids.length,q=r&&!over?K.contacts[r.ids[r.at]]:null,p=q?r.picks[r.at]:undefined,o=p===undefined||!q?null:q.options[p],lv=r?this.level(r):K.start,sg=n=>n>0?u.up.replace('{n}',n):n<0?u.down.replace('{n}',-n):u.same;
@@ -508,7 +553,7 @@ class Component extends DCLogic {
       next:()=>this.put({run:{...r,at:r.at+1}}),E:over?{head:u.kept.replace('{n}',r.picks.filter((p,i)=>K.contacts[r.ids[i]].options[p].trust>0).length).replace('{m}',r.ids.length),text:lv>=8?K.end.high:lv>=4?K.end.middle:K.end.low,lines:r.ids.map((id,i)=>{const x=K.contacts[id].options[r.picks[i]];return{a:K.contacts[id].text,b:x.text,c:'('+sg(x.trust).replace(/\.$/,'').toLowerCase()+')'}})}:null,
       count:u.count.replace('{n}',full).replace('{m}',own.length),segs:own.map((_,i)=>({cls:i<full?'on':''})),fields:own.map(f=>({...f,id:'b-'+f.id,warn:f.id==='claim'&&g?C.own.warn.replace('{x}',g):'',set:e=>this.put({own:{...s.own,[f.id]:e.target.value}})})),
       card:[...six,...own.filter(f=>f.id==='claim')].map(f=>({q:f.label,v:f.v.trim()||'…',cls:f.v.trim()?'cr':'cr no',fx:f.v.trim()?'in:'+f.id:''})),
-      checks:ck.map((d,i)=>({text:C.checks[i],state:d?u.done:u.todo,style:`flex:0 0 52px;color:${d?'#00662F':'#031241'}`}))}}
+      checks:ck.map((d,i)=>({text:C.checks[i],state:d?u.done:u.todo,style:`flex:0 0 72px;color:${d?'#00662F':'#031241'}`}))}}
 }
 DC.mount(Component,document.getElementById("tpl"),document.getElementById("root"));
 // Inside a Canvas page, ask Canvas to fit the frame to the content (lti.frameResize).

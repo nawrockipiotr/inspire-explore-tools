@@ -63,6 +63,9 @@ a{color:#00662F}a:hover{color:#003612}
 </sc-for></div>
 <label for="self" style="display: flex; gap: 12px; align-items: flex-start; min-height: 44px; padding-top: 8px;"><input id="self" type="checkbox" checked="{{ self }}" onChange="{{ setSelf }}" style="flex: 0 0 24px; width: 24px; height: 24px; margin: 0; accent-color: #00662F;"><span>{{ selfText }} <strong>{{ ui.selfCheck }}</strong></span></label>
 <div class="box col" style="gap: 8px;"><sc-for list="{{ checks }}" as="c" hint-placeholder-count="5"><p style="display: flex; gap: 12px;"><strong style="{{ c.style }}">{{ c.state }}</strong><span>{{ c.text }}</span></p></sc-for></div>
+<sc-if value="{{ quality }}" hint-placeholder-val="{{ true }}"><div class="col" style="gap: 12px;"><h3>{{ quality.title }}</h3><p>{{ quality.note }}</p>
+<div class="box col" style="gap: 4px;"><sc-for list="{{ quality.items }}" as="q" hint-placeholder-count="2"><label for="{{ q.id }}" style="display: flex; gap: 12px; align-items: flex-start; min-height: 44px; padding-top: 8px;"><input id="{{ q.id }}" type="checkbox" checked="{{ q.on }}" onChange="{{ q.set }}" style="flex: 0 0 24px; width: 24px; height: 24px; margin: 0; accent-color: #00662F;"><span>{{ q.text }}</span></label></sc-for></div>
+<div class="two" style="align-items: stretch;"><div class="box"><p class="lab">{{ quality.weakLabel }}</p><p>{{ quality.weak }}</p></div><div class="box" style="border-left: 6px solid #00662F;"><p class="lab" style="color: #00662F;">{{ quality.betterLabel }}</p><p>{{ quality.better }}</p></div></div><p><strong>{{ quality.whyLabel }}</strong> {{ quality.why }}</p></div></sc-if>
 </div></sc-if>
 <div class="col" style="margin-top: 28px;">
 <div class="row"><button type="button" class="main" onClick="{{ copy }}">{{ ui.copy }}</button><button type="button" onClick="{{ print }}">{{ ui.print }}</button><button type="button" onClick="{{ clear }}">{{ clearText }}</button></div>
@@ -242,7 +245,8 @@ const CONFIG = {
    "number": "D: which number will I look at?",
    "decision": "D: what will I do if it is low?",
    "after": "E: how will I stay in touch afterwards?",
-   "date": "My first step, and the day I will do it"
+   "date": "My first step, and the day I will do it",
+   "cost": "What the action may cost, and what I have to pay before the first order"
   },
   "hints": {
    "action": "For example: a tasting for ten school cooks.",
@@ -254,7 +258,8 @@ const CONFIG = {
    "number": "One number that can change your next step.",
    "decision": "For example: ring five people and ask why they did not come.",
    "after": "Who will ring, write or visit, and when?",
-   "date": "Something you can do this week."
+   "date": "Something you can do this week.",
+   "cost": "A rough amount is enough. You will need it in Module 4."
   }
  },
  "checks": [
@@ -290,13 +295,13 @@ const CONFIG = {
   "guest": "Other guests",
   "empty": "Empty places",
   "copy": "Copy my answers",
-  "copied": "Copied. Paste it into your workbook under the heading of this part. You can then leave the tables there empty.",
+  "copied": "Copied. Paste it into your workbook under the heading of this part. Then fill in only what the copied text does not cover.",
   "copyFallback": "Select the text below and copy it.",
   "print": "Print or save as PDF",
   "clear": "Clear my answers",
   "clearConfirm": "Press again to clear everything",
   "saved": "Your answers are saved in this browser only.",
-  "done": "Done",
+  "done": "Filled in",
   "todo": "To do",
   "selfCheck": "Check this one yourself",
   "save": "Save my answers to a file",
@@ -311,6 +316,20 @@ const CONFIG = {
   "card": "Your invitation so far",
   "sample": "Took a sample",
   "order": "Placed a first order"
+ },
+ "quality": {
+  "title": "Now judge the quality",
+  "note": "The list above shows what is filled in. It cannot tell you whether an answer is good. Tick a question when your answer is yes.",
+  "weakLabel": "Weak answer",
+  "betterLabel": "Better answer",
+  "whyLabel": "Why it is better:",
+  "questions": [
+   "Could I start this action with the time, the people and the money I have now?",
+   "Would a low number make me change something?"
+  ],
+  "weak": "Advertise our soup on social media. Number: likes.",
+  "better": "Bring ten free cups to one office on Tuesday. Number: how many people order lunch for Thursday.",
+  "why": "It reaches people you can name, and the number shows whether they want to buy."
  }
 };
 const ART = {};
@@ -390,6 +409,8 @@ class Component extends DCLogic {
       if(!Object.keys(o).length)return null;if(o[CONFIG.storageKey]){const old=this.state;try{this.state={...old,...this.own(o)};this.renderVals()}finally{this.state=old}}return o}catch(e){return null}}
   own(a){const b=this.blank();if(!a[CONFIG.storageKey])return{};const v=JSON.parse(a[CONFIG.storageKey]);for(const k in b)if(k in v)b[k]=v[k];return b}
   put(o){const a=document.activeElement;this.held=!!a&&a!==document.body;this.setState({copied:false,fallback:false,armed:false,sure:false,pending:null,fileMsg:'',...o})}
+  // Two quality questions under the checklist; the learner answers them alone.
+  quality(){const q=CONFIG.quality,a=this.state.qa||[];return q?{...q,items:q.questions.map((text,i)=>({text,id:'qa'+i,on:a.includes(i),set:e=>this.put({qa:e.target.checked?[...a.filter(x=>x!==i),i]:a.filter(x=>x!==i)})}))}:null}
   common(){const u=CONFIG.ui,s=this.state;return{t:CONFIG,ui:u,answers:this.text(),copied:s.copied?u.copied:'',fallback:!!s.fallback,clearText:s.armed?u.clearConfirm:u.clear,
     copy:()=>{const no=()=>{this.setState({fallback:true,copied:false});setTimeout(()=>{const x=document.getElementById('answers');if(x){x.focus();x.select()}},50)};
       try{navigator.clipboard.writeText(this.text()).then(()=>this.setState({copied:true,fallback:false,armed:false}),no)}catch(e){no()}},
@@ -399,13 +420,13 @@ class Component extends DCLogic {
       const was={};try{for(const k in a){was[k]=localStorage.getItem(k);localStorage.setItem(k,a[k])}}catch(e){for(const k in was)try{was[k]===null?localStorage.removeItem(k):localStorage.setItem(k,was[k])}catch(e){}return this.put({fileMsg:u.loadFail})}
       this.put({...this.own(a),warn:'',fileMsg:a[CONFIG.storageKey]?u.loaded:u.loadOther})},
     picked:e=>{const x=e.target,f=x.files&&x.files[0];if(!f)return;f.text().catch(()=>'').then(t=>{x.value='';const a=this.readFile(t);this.put({pending:a,fileMsg:a?'':u.loadBad})})},
-    print:()=>window.print(),noop:()=>{},
+    print:()=>window.print(),noop:()=>{},quality:this.quality(),
     clear:()=>{if(!s.armed)return this.put({armed:true});this.setState({...this.blank(),armed:false,copied:false,fallback:false,pending:null,fileMsg:'',warn:''})}}}
-  blank(){const own={};Object.keys(CONFIG.own.fields).forEach(k=>own[k]='');return{step:0,pick:['','','','',''],run:null,rounds:[],own,self:false}}
+  blank(){const own={};Object.keys(CONFIG.own.fields).forEach(k=>own[k]='');return{qa:[],step:0,pick:['','','','',''],run:null,rounds:[],own,self:false}}
   state=this.load(this.blank());
   opt(p){return CONFIG.groups.map((g,i)=>g.options.find(o=>o.id===p[i]))}
   play(p){const[a,b,c,,e]=this.opt(p),n=a.fixed||a.brewers+b.add+c.add,m=Math.floor(n/b.sample);return{brewers:n,samples:m,orders:Math.floor(m*e.of[0]/e.of[1]),guests:a.fixed?CONFIG.places:n}}
-  text(){const F=CONFIG.own.fields,o=this.state.own;return[CONFIG.title,'',...Object.keys(F).map(k=>F[k]+(F[k].endsWith('?')?' ':': ')+o[k])].join('\n')}
+  text(){const F=CONFIG.own.fields,o=this.state.own;return[CONFIG.title,'',...Object.keys(F).map(k=>F[k]+(F[k].endsWith('?')?' ':': ')+(o[k]||''))].join('\n')}
   renderVals(){const s=this.state,u=CONFIG.ui,C=CONFIG,go=i=>()=>this.put({step:i}),o=s.own,F=C.own.fields,full=k=>!!o[k].trim(),R=s.run?this.play(s.run):null,O=s.run?this.opt(s.run):[],all=s.pick.every(Boolean),K=Object.keys(F);
     const ck=[full('audience')&&full('helper'),s.self,full('story')&&full('channel'),full('number')&&full('decision'),full('after')&&full('date')];
     const seat=i=>{const a=(i-3)*Math.PI/6;return`left:${50+41*Math.cos(a)}%;top:${50+39*Math.sin(a)}%`};
@@ -419,8 +440,8 @@ class Component extends DCLogic {
       result:R?R.orders===C.best?C.results.best:R.orders?C.results.some:C.results.none:'',notes:C.groups.map((g,i)=>({fx:'in:'+(s.held_no||0)+':'+(i*120),id:g.id,text:O[i]?O[i].text+'.':'',note:O[i]?O[i].note:''})),
       showSummary:!!R&&(R.orders===C.best||s.rounds.length>1),again:go(0),toOwn:go(2),
       rounds:s.rounds.map(p=>({result:u.orders+': '+this.play(p).orders,items:this.opt(p).map((x,i)=>({text:C.groups[i].id+'. '+x.text}))})),
-      fields:K.map(k=>({id:'f-'+k,cls:k==='action'||k==='benefit'||k==='date'?'wide':'',label:F[k],hint:C.own.hints[k]||'',v:o[k],set:e=>this.put({own:{...o,[k]:e.target.value}})})),
-      self:s.self,setSelf:e=>this.put({self:e.target.checked}),selfText:C.checks[1]+'.',checks:ck.map((d,i)=>({text:C.checks[i],state:d?u.done:u.todo,style:`flex:0 0 52px;color:${d?'#00662F':'#031241'}`}))}}
+      fields:K.map(k=>({id:'f-'+k,cls:k==='action'||k==='benefit'||k==='date'||k==='cost'?'wide':'',label:F[k],hint:C.own.hints[k]||'',v:o[k]||'',set:e=>this.put({own:{...o,[k]:e.target.value}})})),
+      self:s.self,setSelf:e=>this.put({self:e.target.checked}),selfText:C.checks[1]+'.',checks:ck.map((d,i)=>({text:C.checks[i],state:d?u.done:u.todo,style:`flex:0 0 72px;color:${d?'#00662F':'#031241'}`}))}}
 }
 DC.mount(Component,document.getElementById("tpl"),document.getElementById("root"));
 // Inside a Canvas page, ask Canvas to fit the frame to the content (lti.frameResize).

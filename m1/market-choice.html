@@ -66,6 +66,9 @@ a{color:#00662F}a:hover{color:#003612}
 <sc-if value="{{ isEx }}" hint-placeholder-val="{{ true }}"><p><strong>{{ ui.reason }}:</strong> {{ o.reason }}</p></sc-if><sc-if value="{{ isOwn }}" hint-placeholder-val="{{ false }}"><div><label for="{{ o.idReason }}"><strong>{{ ui.reason }}</strong></label><textarea id="{{ o.idReason }}" rows="2" value="{{ o.reason }}" onChange="{{ o.setReason }}"></textarea></div></sc-if><p role="status" style="font-weight: 700;">{{ o.stale }}</p></div></sc-for>
 <div role="status" class="col"><sc-for list="{{ prompts }}" as="p" hint-placeholder-count="1"><p class="dark">{{ p }}</p></sc-for></div>
 <div class="box col" style="gap: 8px;"><sc-for list="{{ checks }}" as="c" hint-placeholder-count="5"><p style="display: flex; gap: 12px;"><strong style="{{ c.style }}">{{ c.state }}</strong><span>{{ c.text }}</span></p></sc-for></div>
+<sc-if value="{{ quality }}" hint-placeholder-val="{{ true }}"><div class="col" style="gap: 12px;"><h3>{{ quality.title }}</h3><p>{{ quality.note }}</p>
+<div class="box col" style="gap: 4px;"><sc-for list="{{ quality.items }}" as="q" hint-placeholder-count="2"><label for="{{ q.id }}" style="display: flex; gap: 12px; align-items: flex-start; min-height: 44px; padding-top: 8px;"><input id="{{ q.id }}" type="checkbox" checked="{{ q.on }}" onChange="{{ q.set }}" style="flex: 0 0 24px; width: 24px; height: 24px; margin: 0; accent-color: #00662F;"><span>{{ q.text }}</span></label></sc-for></div>
+<div class="two" style="align-items: stretch;"><div class="box"><p class="lab">{{ quality.weakLabel }}</p><p>{{ quality.weak }}</p></div><div class="box" style="border-left: 6px solid #00662F;"><p class="lab" style="color: #00662F;">{{ quality.betterLabel }}</p><p>{{ quality.better }}</p></div></div><p><strong>{{ quality.whyLabel }}</strong> {{ quality.why }}</p></div></sc-if>
 </div></sc-if>
 <div class="col" style="margin-top: 28px;">
 <div class="row"><button type="button" class="main" onClick="{{ copy }}">{{ ui.copy }}</button><button type="button" onClick="{{ print }}">{{ ui.print }}</button><button type="button" onClick="{{ clear }}">{{ clearText }}</button></div>
@@ -119,7 +122,7 @@ const CONFIG = {
    "key": "margin",
    "side": "potential",
    "label": "Margin",
-   "question": "Does the price leave enough after costs, and can buyers afford it?",
+   "question": "Does the price leave enough after costs? Compare with the price the customer pays today.",
    "low": "The price barely covers the costs",
    "high": "The price leaves a lot after costs"
   },
@@ -293,10 +296,10 @@ const CONFIG = {
   "opportunity": "Opportunity",
   "oldReason": "Written for your previous primary market. Check it again.",
   "incomplete": "Give all six scores to see this market on the map.",
-  "done": "Done",
+  "done": "Filled in",
   "todo": "To do",
   "copy": "Copy my answers",
-  "copied": "Copied. Paste it into your workbook under the heading of this part. You can then leave the tables there empty.",
+  "copied": "Copied. Paste it into your workbook under the heading of this part. Then fill in only what the copied text does not cover.",
   "copyFallback": "Select the text below and copy it.",
   "print": "Print or save as PDF",
   "clear": "Clear my answers",
@@ -323,6 +326,20 @@ const CONFIG = {
    "park": "Not now",
    "none": "Drag from here"
   }
+ },
+ "quality": {
+  "title": "Now judge the quality",
+  "note": "The list above shows what is filled in. It cannot tell you whether an answer is good. Tick a question when your answer is yes.",
+  "weakLabel": "Weak answer",
+  "betterLabel": "Better answer",
+  "whyLabel": "Why it is better:",
+  "questions": [
+   "Could each of my assumptions turn out to be wrong?",
+   "Can I name one real customer in my primary market?"
+  ],
+  "weak": "Assumption: there is demand for our soup.",
+  "better": "Assumption: two of the five offices near us will each order 20 lunches a week and pay 6 euros per lunch.",
+  "why": "It has buyers, a number and a price. A few conversations can show whether it is true."
  }
 };
 const ART = ["data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA5NiA5NiIgPjxyZWN0IHg9IjAiIHk9IjAiIHdpZHRoPSI5NiIgaGVpZ2h0PSI5NiIgZmlsbD0iIzAwNjYyRiIgLz48cGF0aCBkPSJNMjYgMjhINjRWODRIMjZaIiBmaWxsPSIjRDJERjgzIiAvPjxwYXRoIGQ9Ik02NCA0MEg3OFY3MEg2NCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjRDJERjgzIiBzdHJva2Utd2lkdGg9IjciIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgLz48cGF0aCBkPSJNMjIgMzBDMTggMTQgMzYgMTIgNDIgMThDNTAgOCA3MCAxMiA2OCAyOFoiIGZpbGw9IiNGRkZGRkYiIC8+PHBhdGggZD0iTTM4IDQyVjcyTTUyIDQyVjcyIiBmaWxsPSJub25lIiBzdHJva2U9IiMwMDM2MTIiIHN0cm9rZS13aWR0aD0iNSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiAvPjwvc3ZnPg==", "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA5NiA5NiIgPjxyZWN0IHg9IjAiIHk9IjAiIHdpZHRoPSI5NiIgaGVpZ2h0PSI5NiIgZmlsbD0iIzk2QzI0NyIgLz48cGF0aCBkPSJNMjQgMzBDMTggNTAgMTYgNzQgMjQgODZINzJDODAgNzQgNzggNTAgNzIgMzBaIiBmaWxsPSIjRjJGNUUzIiAvPjxwYXRoIGQ9Ik0yOCAxNEg2OEw3MiAzMEgyNFoiIGZpbGw9IiNGRkZGRkYiIC8+PHBhdGggZD0iTTI0IDMwSDcyIiBmaWxsPSJub25lIiBzdHJva2U9IiMwMDM2MTIiIHN0cm9rZS13aWR0aD0iNSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiAvPjxwYXRoIGQ9Ik00OCA3OFY0Nk00OCA1OEwzNiA1ME00OCA1OEw2MCA1ME00OCA3MEwzNiA2Mk00OCA3MEw2MCA2MiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMDA2NjJGIiBzdHJva2Utd2lkdGg9IjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgLz48L3N2Zz4=", "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA5NiA5NiIgPjxyZWN0IHg9IjAiIHk9IjAiIHdpZHRoPSI5NiIgaGVpZ2h0PSI5NiIgZmlsbD0iIzZCQjc0NSIgLz48ZyB0cmFuc2Zvcm09InJvdGF0ZSgtMTAgNDggNDgpIj48cmVjdCB4PSIxOCIgeT0iMjQiIHdpZHRoPSI2MCIgaGVpZ2h0PSI0OCIgZmlsbD0iI0QyREY4MyIgLz48Y2lyY2xlIGN4PSIzMCIgY3k9IjM2IiByPSIzIiBmaWxsPSIjMDAzNjEyIi8+PGNpcmNsZSBjeD0iMzAiIGN5PSI0OCIgcj0iMyIgZmlsbD0iIzAwMzYxMiIvPjxjaXJjbGUgY3g9IjMwIiBjeT0iNjAiIHI9IjMiIGZpbGw9IiMwMDM2MTIiLz48Y2lyY2xlIGN4PSI0MiIgY3k9IjM2IiByPSIzIiBmaWxsPSIjMDAzNjEyIi8+PGNpcmNsZSBjeD0iNDIiIGN5PSI0OCIgcj0iMyIgZmlsbD0iIzAwMzYxMiIvPjxjaXJjbGUgY3g9IjQyIiBjeT0iNjAiIHI9IjMiIGZpbGw9IiMwMDM2MTIiLz48Y2lyY2xlIGN4PSI1NCIgY3k9IjM2IiByPSIzIiBmaWxsPSIjMDAzNjEyIi8+PGNpcmNsZSBjeD0iNTQiIGN5PSI0OCIgcj0iMyIgZmlsbD0iIzAwMzYxMiIvPjxjaXJjbGUgY3g9IjU0IiBjeT0iNjAiIHI9IjMiIGZpbGw9IiMwMDM2MTIiLz48Y2lyY2xlIGN4PSI2NiIgY3k9IjM2IiByPSIzIiBmaWxsPSIjMDAzNjEyIi8+PGNpcmNsZSBjeD0iNjYiIGN5PSI0OCIgcj0iMyIgZmlsbD0iIzAwMzYxMiIvPjxjaXJjbGUgY3g9IjY2IiBjeT0iNjAiIHI9IjMiIGZpbGw9IiMwMDM2MTIiLz48L2c+PGcgdHJhbnNmb3JtPSJyb3RhdGUoOCA0OCA2MCkiPjxwYXRoIGQ9Ik0yNiA3NEg4MCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMDAzNjEyIiBzdHJva2Utd2lkdGg9IjgiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgLz48L2c+PC9zdmc+", "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA5NiA5NiIgPjxyZWN0IHg9IjAiIHk9IjAiIHdpZHRoPSI5NiIgaGVpZ2h0PSI5NiIgZmlsbD0iI0QyREY4MyIgLz48cGF0aCBkPSJNOCAzMEg1OFY3MEg4WiIgZmlsbD0iIzAwNjYyRiIgLz48cGF0aCBkPSJNNTggNDJINzZMODggNTZWNzBINThaIiBmaWxsPSIjMDAzNjEyIiAvPjxwYXRoIGQ9Ik02NCA0OEg3NEw4MSA1Nkg2NFoiIGZpbGw9IiNGMkY1RTMiIC8+PGNpcmNsZSBjeD0iMjYiIGN5PSI3MiIgcj0iMTAiIGZpbGw9IiMwMzEyNDEiLz48Y2lyY2xlIGN4PSI3MiIgY3k9IjcyIiByPSIxMCIgZmlsbD0iIzAzMTI0MSIvPjxjaXJjbGUgY3g9IjI2IiBjeT0iNzIiIHI9IjQiIGZpbGw9IiNGRkZGRkYiLz48Y2lyY2xlIGN4PSI3MiIgY3k9IjcyIiByPSI0IiBmaWxsPSIjRkZGRkZGIi8+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTYgMzgpIHNjYWxlKC41KSI+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMCAwKSBzY2FsZSgxKSI+PHBhdGggZD0iTTAgMjZDLTYgNiAxNCAwIDM0IDBTNzQgNiA2OCAyNloiIGZpbGw9IiM5NkMyNDciIC8+PHBhdGggZD0iTTE2IDE2TDI0IDZNMzAgMTZMMzggNk00NCAxNkw1MiA2IiBmaWxsPSJub25lIiBzdHJva2U9IiMwMDM2MTIiIHN0cm9rZS13aWR0aD0iNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiAvPjwvZz48L2c+PC9zdmc+"];
@@ -402,6 +419,8 @@ class Component extends DCLogic {
       if(!Object.keys(o).length)return null;if(o[CONFIG.storageKey]){const old=this.state;try{this.state={...old,...this.own(o)};this.renderVals()}finally{this.state=old}}return o}catch(e){return null}}
   own(a){const b=this.blank();if(!a[CONFIG.storageKey])return{};const v=JSON.parse(a[CONFIG.storageKey]);for(const k in b)if(k in v)b[k]=v[k];return b}
   put(o){const a=document.activeElement;this.held=!!a&&a!==document.body;this.setState({copied:false,fallback:false,armed:false,sure:false,pending:null,fileMsg:'',...o})}
+  // Two quality questions under the checklist; the learner answers them alone.
+  quality(){const q=CONFIG.quality,a=this.state.qa||[];return q?{...q,items:q.questions.map((text,i)=>({text,id:'qa'+i,on:a.includes(i),set:e=>this.put({qa:e.target.checked?[...a.filter(x=>x!==i),i]:a.filter(x=>x!==i)})}))}:null}
   common(){const u=CONFIG.ui,s=this.state;return{t:CONFIG,ui:u,answers:this.text(),copied:s.copied?u.copied:'',fallback:!!s.fallback,clearText:s.armed?u.clearConfirm:u.clear,
     copy:()=>{const no=()=>{this.setState({fallback:true,copied:false});setTimeout(()=>{const x=document.getElementById('answers');if(x){x.focus();x.select()}},50)};
       try{navigator.clipboard.writeText(this.text()).then(()=>this.setState({copied:true,fallback:false,armed:false}),no)}catch(e){no()}},
@@ -411,10 +430,10 @@ class Component extends DCLogic {
       const was={};try{for(const k in a){was[k]=localStorage.getItem(k);localStorage.setItem(k,a[k])}}catch(e){for(const k in was)try{was[k]===null?localStorage.removeItem(k):localStorage.setItem(k,was[k])}catch(e){}return this.put({fileMsg:u.loadFail})}
       this.put({...this.own(a),warn:'',fileMsg:a[CONFIG.storageKey]?u.loaded:u.loadOther})},
     picked:e=>{const x=e.target,f=x.files&&x.files[0];if(!f)return;f.text().catch(()=>'').then(t=>{x.value='';const a=this.readFile(t);this.put({pending:a,fileMsg:a?'':u.loadBad})})},
-    print:()=>window.print(),noop:()=>{},
+    print:()=>window.print(),noop:()=>{},quality:this.quality(),
     clear:()=>{if(!s.armed)return this.put({armed:true});this.setState({...this.blank(),armed:false,copied:false,fallback:false,pending:null,fileMsg:'',warn:''})}}}
   sample(){return JSON.parse(JSON.stringify({abilities:CONFIG.example.abilities,opps:CONFIG.example.opportunities.map(o=>({...o,stale:false})),last:0}))}
-  blank(){return{tab:'ex',step:0,sel:0,ex:this.sample(),own:{abilities:['','',''],opps:[0,1,2,3].map(()=>({what:'',who:'',scores:{},assumption:'',role:null,productLink:null,marketLink:null,reason:'',stale:false})),last:-1}}}
+  blank(){return{qa:[],tab:'ex',step:0,sel:0,ex:this.sample(),own:{abilities:['','',''],opps:[0,1,2,3].map(()=>({what:'',who:'',scores:{},assumption:'',role:null,productLink:null,marketLink:null,reason:'',stale:false})),last:-1}}}
   state=this.load(this.blank());
   d(){return this.state[this.state.tab]}
   edit(f){const d=JSON.parse(JSON.stringify(this.d()));f(d);this.put({[this.state.tab]:d})}
@@ -434,7 +453,7 @@ class Component extends DCLogic {
     const pr=[p&&this.full(p)&&scored.length>1&&scored.every(o=>o===p||o.pot>p.pot),p&&p.ch!==null&&p.ch>=10,p&&R.some(o=>o.role==='growth'&&o.productLink==='none'&&o.marketLink==='none'),R.some(o=>o.role==='backup')];
     const role=k=>R.filter(o=>o.role===k),ck=[R.length>=3&&R.every(o=>o.what.trim()&&o.who.trim()),R.length>0&&scored.length===R.length,R.length>0&&R.every(o=>o.assumption.trim()),P.length===1,['backup','growth'].every(k=>role(k).length&&role(k).every(o=>o.reason.trim()))];
     const best=[...scored].sort((a,b)=>(b.pot-b.ch)-(a.pot-a.ch));
-    const V={...this.common(),L,whatIf:ex?L.tryIt:best.length>1?(T=>T.length>1?L.tie.replace('{x}',T.map(o=>'ABCD'[o.i]).join(', ')):L.lead.replace('{x}',best[0].name.replace(/[.\s]+$/,''))+'.')(best.filter(o=>o.pot-o.ch===best[0].pot-best[0].ch)):'',board:['',...Object.keys(CONFIG.roles)].map(k=>({text:k?CONFIG.roles[k]:u.notChosen,q:k?L.roles[k]:L.roles.none,cls:k?'rz':'rz none',drop:'role:'+k,items:R.filter(o=>(o.role||'')===k).map(o=>({name:o.name,drag:'opp:'+o.i,fx:'land:'+o.i+(o.role||'')}))})),isEx:ex,isOwn:!ex,tabs:[['ex',u.exampleTab],['own',u.ownTab]].map(([k,x])=>({text:x,on:s.tab===k,cls:s.tab===k?'on':'',go:()=>this.put({tab:k,sel:0})})),restore:()=>this.put({ex:this.sample()}),
+    const V={...this.common(),quality:ex?null:this.quality(),L,whatIf:ex?L.tryIt:best.length>1?(T=>T.length>1?L.tie.replace('{x}',T.map(o=>'ABCD'[o.i]).join(', ')):L.lead.replace('{x}',best[0].name.replace(/[.\s]+$/,''))+'.')(best.filter(o=>o.pot-o.ch===best[0].pot-best[0].ch)):'',board:['',...Object.keys(CONFIG.roles)].map(k=>({text:k?CONFIG.roles[k]:u.notChosen,q:k?L.roles[k]:L.roles.none,cls:k?'rz':'rz none',drop:'role:'+k,items:R.filter(o=>(o.role||'')===k).map(o=>({name:o.name,drag:'opp:'+o.i,fx:'land:'+o.i+(o.role||'')}))})),isEx:ex,isOwn:!ex,tabs:[['ex',u.exampleTab],['own',u.ownTab]].map(([k,x])=>({text:x,on:s.tab===k,cls:s.tab===k?'on':'',go:()=>this.put({tab:k,sel:0})})),restore:()=>this.put({ex:this.sample()}),
       steps:u.steps.map((x,i)=>({text:x,go:go(i),cls:i===s.step?'on':'',cur:i===s.step?'step':'false'})),
       isList:s.step===0,isCompare:s.step===1&&R.length>0,isChoose:s.step===2&&R.length>0,needRows:s.step>0&&!R.length,firstCheck:CONFIG.checks[0]+'.',
       abilities:d.abilities.map((v,i)=>({n:i+1,v,id:'a'+i,label:`${u.abilities} ${i+1}`,set:e=>{const x=e.target.value;this.edit(y=>{y.abilities[i]=x})}})),all,cur,dots:[0,1,2,3].map(i=>dots.find(x=>x.i===i)||{L:'',cls:'dot off',style:'left:50%;top:50%',fx:'',side:'wh',where:''}),
@@ -443,7 +462,7 @@ class Component extends DCLogic {
       rows:R.map(o=>({...o,sel:o.i===cur.i,selCls:o.i===cur.i?'n on':'n',pick:()=>this.put({sel:o.i}),roleText:o.role?CONFIG.roles[o.role]:u.notChosen,stale:o.stale?u.oldReason:'',
         roles:Object.keys(CONFIG.roles).map(k=>({text:CONFIG.roles[k],on:o.role===k,cls:o.role===k?'on':'',pick:()=>this.setRole(o.i,k)})),
         links:p&&o.role!=='primary'?['product','market'].map(k=>({text:CONFIG.links[k],state:o[k+'Link']?'':u.notAnswered,btns:CONFIG.links.values.map(v=>({text:v,on:o[k+'Link']===v,cls:o[k+'Link']===v?'on':'',pick:()=>this.edit(x=>{x.opps[o.i][k+'Link']=v})}))})):[]})),
-      prompts:pr.map((x,i)=>x&&CONFIG.prompts[i].message).filter(Boolean),checks:ck.map((x,i)=>({text:CONFIG.checks[i],state:x?u.done:u.todo,style:`flex:0 0 52px;color:${x?'#00662F':'#031241'}`}))};
+      prompts:pr.map((x,i)=>x&&CONFIG.prompts[i].message).filter(Boolean),checks:ck.map((x,i)=>({text:CONFIG.checks[i],state:x?u.done:u.todo,style:`flex:0 0 72px;color:${x?'#00662F':'#031241'}`}))};
     all.forEach((o,i)=>V['T'+i]={hide:!R.includes(o),name:o.name,pot:o.pot===null?'…':String(o.pot),ch:o.ch===null?'…':String(o.ch),role:o.role?CONFIG.roles[o.role]:u.notChosen});return V}
 }
 DC.mount(Component,document.getElementById("tpl"),document.getElementById("root"));

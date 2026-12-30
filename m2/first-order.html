@@ -79,6 +79,9 @@ a{color:#00662F}a:hover{color:#003612}
 <div class="col" style="gap: 8px;"><h3>{{ t.own.first }}</h3><div class="row"><sc-for list="{{ firsts }}" as="b" hint-placeholder-count="6"><button type="button" class="{{ b.cls }}" aria-pressed="{{ b.on }}" onClick="{{ b.pick }}">{{ b.text }}</button></sc-for></div></div>
 <div><label for="why"><strong>{{ t.own.firstReason }}</strong></label><textarea id="why" rows="2" value="{{ why }}" onChange="{{ setWhy }}"></textarea></div>
 <div class="box col" style="gap: 8px;"><sc-for list="{{ checks }}" as="c" hint-placeholder-count="5"><p style="display: flex; gap: 12px;"><strong style="{{ c.style }}">{{ c.state }}</strong><span>{{ c.text }}</span></p></sc-for></div>
+<sc-if value="{{ quality }}" hint-placeholder-val="{{ true }}"><div class="col" style="gap: 12px;"><h3>{{ quality.title }}</h3><p>{{ quality.note }}</p>
+<div class="box col" style="gap: 4px;"><sc-for list="{{ quality.items }}" as="q" hint-placeholder-count="2"><label for="{{ q.id }}" style="display: flex; gap: 12px; align-items: flex-start; min-height: 44px; padding-top: 8px;"><input id="{{ q.id }}" type="checkbox" checked="{{ q.on }}" onChange="{{ q.set }}" style="flex: 0 0 24px; width: 24px; height: 24px; margin: 0; accent-color: #00662F;"><span>{{ q.text }}</span></label></sc-for></div>
+<div class="two" style="align-items: stretch;"><div class="box"><p class="lab">{{ quality.weakLabel }}</p><p>{{ quality.weak }}</p></div><div class="box" style="border-left: 6px solid #00662F;"><p class="lab" style="color: #00662F;">{{ quality.betterLabel }}</p><p>{{ quality.better }}</p></div></div><p><strong>{{ quality.whyLabel }}</strong> {{ quality.why }}</p></div></sc-if>
 </div></sc-if></div>
 <div class="col" style="margin-top: 28px;">
 <div class="row"><button type="button" class="main" onClick="{{ copy }}">{{ ui.copy }}</button><button type="button" onClick="{{ print }}">{{ ui.print }}</button><button type="button" onClick="{{ clear }}">{{ clearText }}</button></div>
@@ -288,13 +291,13 @@ const CONFIG = {
    "status": "Is it ready?"
   },
   "copy": "Copy my answers",
-  "copied": "Copied. Paste it into your workbook under the heading of this part. You can then leave the tables there empty.",
+  "copied": "Copied. Paste it into your workbook under the heading of this part. Then fill in only what the copied text does not cover.",
   "copyFallback": "Select the text below and copy it.",
   "print": "Print or save as PDF",
   "clear": "Clear my answers",
   "clearConfirm": "Press again to clear everything",
   "saved": "Your answers are saved in this browser only.",
-  "done": "Done",
+  "done": "Filled in",
   "todo": "To do",
   "added": "Days added by what was missing",
   "save": "Save my answers to a file",
@@ -407,6 +410,20 @@ const CONFIG = {
     ]
    }
   ]
+ },
+ "quality": {
+  "title": "Now judge the quality",
+  "note": "The list above shows what is filled in. It cannot tell you whether an answer is good. Tick a question when your answer is yes.",
+  "weakLabel": "Weak answer",
+  "betterLabel": "Better answer",
+  "whyLabel": "Why it is better:",
+  "questions": [
+   "Does every step begin with something the customer does?",
+   "Could I show somebody today which steps are ready?"
+  ],
+  "weak": "Orders: marketing and sales are ready.",
+  "better": "Orders: the office manager rings one number and gets a price in the same call. Anna answers the phone from 8 to 10.",
+  "why": "It says what the customer does, what is in place and who does the work."
  }
 };
 const ART = {"hears": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCIgPjxjaXJjbGUgY3g9IjI0IiBjeT0iMjQiIHI9IjIwIiBmaWxsPSIjRDJERjgzIi8+PHBhdGggZD0iTTE3IDIwQzE3IDEwIDMyIDEwIDMyIDIwQzMyIDI3IDI1IDI3IDI1IDMyQzI1IDM3IDE4IDM3IDE4IDMzTTIzIDIwQzIzIDE3IDI3IDE3IDI3IDIwIiBmaWxsPSJub25lIiBzdHJva2U9IiMwMDM2MTIiIHN0cm9rZS13aWR0aD0iNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiAvPjwvc3ZnPg==", "asks": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCIgPjxwYXRoIGQ9Ik00IDVINDRWMzVIMjVMMTQgNDVWMzVINFoiIGZpbGw9IiMwMDY2MkYiIC8+PHBhdGggZD0iTTE4IDE1QzE4IDggMzEgOSAzMCAxNkMyOSAyMSAyNCAyMCAyNCAyNSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjRDJERjgzIiBzdHJva2Utd2lkdGg9IjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgLz48Y2lyY2xlIGN4PSIyNCIgY3k9IjMwLjUiIHI9IjIuNSIgZmlsbD0iI0QyREY4MyIvPjwvc3ZnPg==", "tries": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCIgPjxwYXRoIGQ9Ik0xOCA0SDMwVjE4TDQzIDQwUTQ0IDQ0IDQwIDQ0SDhRNCA0NCA1IDQwTDE4IDE4WiIgZmlsbD0iI0QyREY4MyIgLz48cGF0aCBkPSJNMTIgMzBIMzZMNDMgNDBRNDQgNDQgNDAgNDRIOFE0IDQ0IDUgNDBaIiBmaWxsPSIjMDA2NjJGIiAvPjxyZWN0IHg9IjE1IiB5PSIzIiB3aWR0aD0iMTgiIGhlaWdodD0iNSIgZmlsbD0iIzAwMzYxMiIgLz48Y2lyY2xlIGN4PSIyMCIgY3k9IjM3IiByPSIyLjUiIGZpbGw9IiM5NkMyNDciLz48Y2lyY2xlIGN4PSIyOCIgY3k9IjM1IiByPSIyIiBmaWxsPSIjOTZDMjQ3Ii8+PC9zdmc+", "brews": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCIgPjxwYXRoIGQ9Ik0xMCA4SDM0TDMxIDQ0SDEzWiIgZmlsbD0iI0QyREY4MyIgLz48cGF0aCBkPSJNMTIgMjBIMzNMMzEgNDRIMTNaIiBmaWxsPSIjMDA2NjJGIiAvPjxwYXRoIGQ9Ik0zNCAxNkg0MlYzMkgzMyIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMDAzNjEyIiBzdHJva2Utd2lkdGg9IjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgLz48cGF0aCBkPSJNOCAxMEM4IDIgMTggMiAyMCA1QzI0IDAgMzQgMiAzNiAxMFoiIGZpbGw9IiM5NkMyNDciIC8+PHBhdGggZD0iTTkgMTFIMzUiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzk2QzI0NyIgc3Ryb2tlLXdpZHRoPSIzIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIC8+PC9zdmc+", "orders": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCIgPjxwYXRoIGQ9Ik05IDRIMzlWNDRIOVoiIGZpbGw9IiNEMkRGODMiIC8+PHBhdGggZD0iTTE2IDE0SDMyTTE2IDIySDMyIiBmaWxsPSJub25lIiBzdHJva2U9IiMwMDY2MkYiIHN0cm9rZS13aWR0aD0iMy41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIC8+PHBhdGggZD0iTTE3IDMzTDIyIDM4TDMyIDI5IiBmaWxsPSJub25lIiBzdHJva2U9IiMwMDM2MTIiIHN0cm9rZS13aWR0aD0iNC41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIC8+PC9zdmc+", "returns": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCIgPjxwYXRoIGQ9Ik0xNCAxNkgzMEExMCAxMCAwIDAgMSAzMCAzOEgxMiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMDA2NjJGIiBzdHJva2Utd2lkdGg9IjYiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgLz48cGF0aCBkPSJNMTggNFYyOEwzIDE2WiIgZmlsbD0iIzAwMzYxMiIgLz48L3N2Zz4="};
@@ -486,6 +503,8 @@ class Component extends DCLogic {
       if(!Object.keys(o).length)return null;if(o[CONFIG.storageKey]){const old=this.state;try{this.state={...old,...this.own(o)};this.renderVals()}finally{this.state=old}}return o}catch(e){return null}}
   own(a){const b=this.blank();if(!a[CONFIG.storageKey])return{};const v=JSON.parse(a[CONFIG.storageKey]);for(const k in b)if(k in v)b[k]=v[k];return b}
   put(o){const a=document.activeElement;this.held=!!a&&a!==document.body;this.setState({copied:false,fallback:false,armed:false,sure:false,pending:null,fileMsg:'',...o})}
+  // Two quality questions under the checklist; the learner answers them alone.
+  quality(){const q=CONFIG.quality,a=this.state.qa||[];return q?{...q,items:q.questions.map((text,i)=>({text,id:'qa'+i,on:a.includes(i),set:e=>this.put({qa:e.target.checked?[...a.filter(x=>x!==i),i]:a.filter(x=>x!==i)})}))}:null}
   common(){const u=CONFIG.ui,s=this.state;return{t:CONFIG,ui:u,answers:this.text(),copied:s.copied?u.copied:'',fallback:!!s.fallback,clearText:s.armed?u.clearConfirm:u.clear,
     copy:()=>{const no=()=>{this.setState({fallback:true,copied:false});setTimeout(()=>{const x=document.getElementById('answers');if(x){x.focus();x.select()}},50)};
       try{navigator.clipboard.writeText(this.text()).then(()=>this.setState({copied:true,fallback:false,armed:false}),no)}catch(e){no()}},
@@ -495,9 +514,9 @@ class Component extends DCLogic {
       const was={};try{for(const k in a){was[k]=localStorage.getItem(k);localStorage.setItem(k,a[k])}}catch(e){for(const k in was)try{was[k]===null?localStorage.removeItem(k):localStorage.setItem(k,was[k])}catch(e){}return this.put({fileMsg:u.loadFail})}
       this.put({...this.own(a),warn:'',fileMsg:a[CONFIG.storageKey]?u.loaded:u.loadOther})},
     picked:e=>{const x=e.target,f=x.files&&x.files[0];if(!f)return;f.text().catch(()=>'').then(t=>{x.value='';const a=this.readFile(t);this.put({pending:a,fileMsg:a?'':u.loadBad})})},
-    print:()=>window.print(),noop:()=>{},
+    print:()=>window.print(),noop:()=>{},quality:this.quality(),
     clear:()=>{if(!s.armed)return this.put({armed:true});this.setState({...this.blank(),armed:false,copied:false,fallback:false,pending:null,fileMsg:'',warn:''})}}}
-  blank(){return{step:0,prep:CONFIG.preparations.map(()=>false),run:null,rounds:[],luck:[],fin:0,own:CONFIG.own.stepTitles.map(t=>({step:t,customer:'',inPlace:'',who:'',status:''})),first:-1,why:''}}
+  blank(){return{qa:[],step:0,prep:CONFIG.preparations.map(()=>false),run:null,rounds:[],luck:[],fin:0,own:CONFIG.own.stepTitles.map(t=>({step:t,customer:'',inPlace:'',who:'',status:''})),first:-1,why:''}}
   state=this.load(this.blank());
   days(n){const u=CONFIG.ui;return n===1?u.day:u.days.replace('{n}',n)}
   hrs(n){const u=CONFIG.ui;return n===1?u.hour:u.hours.replace('{n}',n)}
@@ -545,7 +564,7 @@ class Component extends DCLogic {
       own:s.own.map((w,i)=>({n:String(i+1),id:'s'+i,name:w.step,set:e=>setO(i,'step',e.target.value),fields:['customer','inPlace','who'].map(k=>({id:k+i,label:u.labels[k],v:w[k],cls:k==='who'?'wide':'',set:e=>setO(i,k,e.target.value)})),
         status:C.own.statusValues.map(v=>({text:v,on:w.status===v,cls:w.status===v?'on':'',pick:()=>setO(i,'status',v)}))})),
       firsts:s.own.map((w,i)=>({text:(i+1)+' '+w.step,on:s.first===i,cls:s.first===i?'on':'',pick:()=>this.put({first:i})})),why:s.why,setWhy:e=>this.put({why:e.target.value}),
-      checks:ck.map((d,i)=>({text:C.checks[i],state:d?u.done:u.todo,style:`flex:0 0 52px;color:${d?'#00662F':'#031241'}`}))}}
+      checks:ck.map((d,i)=>({text:C.checks[i],state:d?u.done:u.todo,style:`flex:0 0 72px;color:${d?'#00662F':'#031241'}`}))}}
 }
 DC.mount(Component,document.getElementById("tpl"),document.getElementById("root"));
 // Inside a Canvas page, ask Canvas to fit the frame to the content (lti.frameResize).

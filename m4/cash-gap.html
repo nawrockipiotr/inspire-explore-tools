@@ -59,7 +59,10 @@ a{color:#00662F}a:hover{color:#003612}
 <sc-if value="{{ hasPlan }}" hint-placeholder-val="{{ false }}"><div class="col"><h3>{{ ui.chart }}</h3><div class="chart" role="group" aria-label="mine.label"><div class="plot mv slow"><div class="zero" aria-hidden="true" style="{{ mine.zero }}"></div><sc-for list="{{ mine.bars }}" as="b" hint-placeholder-count="6"><div class="m"><p class="lab ml">{{ b.month }}</p><div class="{{ b.gcls }}" aria-hidden="true" style="{{ b.ghost }}"></div><div class="{{ b.cls }}" aria-hidden="true" style="{{ b.bar }}"></div><p class="{{ b.vcls }}" style="{{ b.at }}">{{ b.value }}</p></div></sc-for></div></div><div class="box col"><p><strong>{{ L.what }}</strong></p><div class="row"><sc-for list="{{ ifs }}" as="b" hint-placeholder-count="2"><button type="button" class="{{ b.cls }}" aria-pressed="{{ b.on }}" onClick="{{ b.pick }}">{{ b.text }}</button></sc-for></div><p role="status" data-fx="{{ ifFx }}">{{ ifSay }}</p></div></div></sc-if>
 <div class="dark" role="status"><p class="big">{{ ownRes }}</p></div>
 <sc-for list="{{ texts }}" as="f" hint-placeholder-count="3"><div><label for="{{ f.id }}"><strong>{{ f.label }}</strong></label><p class="hint">{{ f.hint }}</p><textarea id="{{ f.id }}" rows="2" value="{{ f.v }}" onChange="{{ f.set }}"></textarea></div></sc-for>
-<div class="box col" style="gap: 8px;"><sc-for list="{{ checks }}" as="c" hint-placeholder-count="5"><p style="display: flex; gap: 12px;"><strong style="{{ c.style }}">{{ c.state }}</strong><span>{{ c.text }}</span></p></sc-for></div></div></sc-if></div>
+<div class="box col" style="gap: 8px;"><sc-for list="{{ checks }}" as="c" hint-placeholder-count="5"><p style="display: flex; gap: 12px;"><strong style="{{ c.style }}">{{ c.state }}</strong><span>{{ c.text }}</span></p></sc-for></div>
+<sc-if value="{{ quality }}" hint-placeholder-val="{{ true }}"><div class="col" style="gap: 12px;"><h3>{{ quality.title }}</h3><p>{{ quality.note }}</p>
+<div class="box col" style="gap: 4px;"><sc-for list="{{ quality.items }}" as="q" hint-placeholder-count="2"><label for="{{ q.id }}" style="display: flex; gap: 12px; align-items: flex-start; min-height: 44px; padding-top: 8px;"><input id="{{ q.id }}" type="checkbox" checked="{{ q.on }}" onChange="{{ q.set }}" style="flex: 0 0 24px; width: 24px; height: 24px; margin: 0; accent-color: #00662F;"><span>{{ q.text }}</span></label></sc-for></div>
+<div class="two" style="align-items: stretch;"><div class="box"><p class="lab">{{ quality.weakLabel }}</p><p>{{ quality.weak }}</p></div><div class="box" style="border-left: 6px solid #00662F;"><p class="lab" style="color: #00662F;">{{ quality.betterLabel }}</p><p>{{ quality.better }}</p></div></div><p><strong>{{ quality.whyLabel }}</strong> {{ quality.why }}</p></div></sc-if></div></sc-if></div>
 <div class="col" style="margin-top: 28px;">
 <div class="row"><button type="button" class="main" onClick="{{ copy }}">{{ ui.copy }}</button><button type="button" onClick="{{ print }}">{{ ui.print }}</button><button type="button" onClick="{{ clear }}">{{ clearText }}</button></div>
 <div class="row"><button type="button" onClick="{{ save }}">{{ ui.save }}</button><button type="button" onClick="{{ loadFile }}">{{ loadText }}</button><input id="answers-file" type="file" accept=".json,application/json" style="display: none;" onChange="{{ picked }}"></div>
@@ -204,13 +207,13 @@ const CONFIG = {
   "euros": "{n} euros",
   "zero": "Zero",
   "copy": "Copy my answers",
-  "copied": "Copied. Paste it into your workbook under the heading of this part. You can then leave the tables there empty.",
+  "copied": "Copied. Paste it into your workbook under the heading of this part. Then fill in only what the copied text does not cover.",
   "copyFallback": "Select the text below and copy it.",
   "print": "Print or save as PDF",
   "clear": "Clear my answers",
   "clearConfirm": "Press again to clear everything",
   "saved": "Your answers are saved in this browser only.",
-  "done": "Done",
+  "done": "Filled in",
   "todo": "To do",
   "save": "Save my answers to a file",
   "load": "Load answers from a file",
@@ -236,6 +239,20 @@ const CONFIG = {
   "late": "Customers pay one month later",
   "more": "Everything costs a fifth more",
   "dash": "The dashed outline is your own plan."
+ },
+ "quality": {
+  "title": "Now judge the quality",
+  "note": "The list above shows what is filled in. It cannot tell you whether an answer is good. Tick a question when your answer is yes.",
+  "weakLabel": "Weak answer",
+  "betterLabel": "Better answer",
+  "whyLabel": "Why it is better:",
+  "questions": [
+   "Is every payment in the month when the money reaches or leaves my account?",
+   "Do I know where my two largest numbers come from?"
+  ],
+  "weak": "Change in the timing: customers should pay faster.",
+  "better": "Change in the timing: I will ask the first office to pay half when it orders. The office manager has to agree.",
+  "why": "It says who pays, how much and when. It also says who has to agree."
  }
 };
 // Shared by cash-gap and explore-summary: reads typed amounts and works out the account at the end of each month.
@@ -319,6 +336,8 @@ class Component extends DCLogic {
       if(!Object.keys(o).length)return null;if(o[CONFIG.storageKey]){const old=this.state;try{this.state={...old,...this.own(o)};this.renderVals()}finally{this.state=old}}return o}catch(e){return null}}
   own(a){const b=this.blank();if(!a[CONFIG.storageKey])return{};const v=JSON.parse(a[CONFIG.storageKey]);for(const k in b)if(k in v)b[k]=v[k];return b}
   put(o){const a=document.activeElement;this.held=!!a&&a!==document.body;this.setState({copied:false,fallback:false,armed:false,sure:false,pending:null,fileMsg:'',...o})}
+  // Two quality questions under the checklist; the learner answers them alone.
+  quality(){const q=CONFIG.quality,a=this.state.qa||[];return q?{...q,items:q.questions.map((text,i)=>({text,id:'qa'+i,on:a.includes(i),set:e=>this.put({qa:e.target.checked?[...a.filter(x=>x!==i),i]:a.filter(x=>x!==i)})}))}:null}
   common(){const u=CONFIG.ui,s=this.state;return{t:CONFIG,ui:u,answers:this.text(),copied:s.copied?u.copied:'',fallback:!!s.fallback,clearText:s.armed?u.clearConfirm:u.clear,
     copy:()=>{const no=()=>{this.setState({fallback:true,copied:false});setTimeout(()=>{const x=document.getElementById('answers');if(x){x.focus();x.select()}},50)};
       try{navigator.clipboard.writeText(this.text()).then(()=>this.setState({copied:true,fallback:false,armed:false}),no)}catch(e){no()}},
@@ -328,9 +347,9 @@ class Component extends DCLogic {
       const was={};try{for(const k in a){was[k]=localStorage.getItem(k);localStorage.setItem(k,a[k])}}catch(e){for(const k in was)try{was[k]===null?localStorage.removeItem(k):localStorage.setItem(k,was[k])}catch(e){}return this.put({fileMsg:u.loadFail})}
       this.put({...this.own(a),warn:'',fileMsg:a[CONFIG.storageKey]?u.loaded:u.loadOther})},
     picked:e=>{const x=e.target,f=x.files&&x.files[0];if(!f)return;f.text().catch(()=>'').then(t=>{x.value='';const a=this.readFile(t);this.put({pending:a,fileMsg:a?'':u.loadBad})})},
-    print:()=>window.print(),noop:()=>{},
+    print:()=>window.print(),noop:()=>{},quality:this.quality(),
     clear:()=>{if(!s.armed)return this.put({armed:true});this.setState({...this.blank(),armed:false,copied:false,fallback:false,pending:null,fileMsg:'',warn:''})}}}
-  blank(){return{step:0,q1:0,q2:-1,picks:[],res:null,tries:[],n:0,start:'',in:['','','','','',''],out:['','','','','',''],biggest:'',change:'',unsure:''}}
+  blank(){return{qa:[],step:0,q1:0,q2:-1,picks:[],res:null,tries:[],n:0,start:'',in:['','','','','',''],out:['','','','','',''],biggest:'',change:'',unsure:''}}
   state=this.load(this.blank());
   // The bread team's account at the end of each month after the chosen conversations.
   sim(sel){const c=CONFIG.case,has=x=>sel.includes(x),lag=has('terms')?1:c.termMonths,d=has('deposit')?c.deposit:0,o=c.orders.map((x,m)=>x+(has('more')&&m+1>=c.extraFrom?c.extraOrders:0));let b=c.start;
@@ -358,7 +377,7 @@ class Component extends DCLogic {
       rows:s.in.map((x,i)=>({name:O.month.replace('{m}',i+1),inId:'in'+i,outId:'out'+i,in:x,out:s.out[i],setIn:cell('in',i),setOut:cell('out',i),bal:p?money(p.bal[i]):'',cls:p&&p.bal[i]<0?'bal neg':'bal',bad:bad(x)||bad(s.out[i])})),
       hasPlan:!!p,mine:p?this.chart(W?W.bal:p.bal,W?[...p.bal,...W.bal]:p.bal,u.chart,{was:W?p.bal:null}):null,ifs:['late','more'].map(k=>({text:L[k],on:s.what===k,cls:s.what===k?'on':'',pick:()=>this.put({what:s.what===k?'':k})})),ifFx:'in:'+(s.what||''),ifSay:W?this.ownSay(W)+' '+L.dash:L.whatHint,ownRes:this.ownSay(p),
       texts:tx.map(k=>({id:k,label:O.fields[k],hint:O.hints[k],v:s[k],set:e=>this.put({[k]:e.target.value})})),
-      checks:ck.map((d,i)=>({text:CONFIG.checks[i],state:d?u.done:u.todo,style:`flex:0 0 52px;color:${d?'#00662F':'#031241'}`}))}}
+      checks:ck.map((d,i)=>({text:CONFIG.checks[i],state:d?u.done:u.todo,style:`flex:0 0 72px;color:${d?'#00662F':'#031241'}`}))}}
 }
 DC.mount(Component,document.getElementById("tpl"),document.getElementById("root"));
 // Inside a Canvas page, ask Canvas to fit the frame to the content (lti.frameResize).
